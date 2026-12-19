@@ -23,6 +23,7 @@ import { defaultSandboxNamespace, namespaceFilterArgs } from "../../worker/docke
 import { withDatabase } from "../helpers/test-db-name";
 
 import { E2E_DB_PREFIX, type E2eSettings } from "./env";
+import { FAKE_CLIENT_ID, FAKE_CLIENT_SECRET, startFakeGoogle } from "./fake-google";
 
 const LOG_DIR = path.join(process.cwd(), "node_modules/.cache/e2e");
 const SERVER_READY_MS = 120_000;
@@ -192,8 +193,15 @@ export async function startHarness(settings: E2eSettings): Promise<() => Promise
     );
   }
 
+  // Google sign-in against a local fake issuer (main suite); off in judge-off,
+  // whatever .env says (docs/specs/google-sign-in.md, AC-GSI-13).
+  const fakeGoogle =
+    settings.variant === "main" ? await startFakeGoogle(`${settings.baseURL}/api/auth/google/callback`) : null;
   const env: NodeJS.ProcessEnv = {
     ...process.env,
+    GOOGLE_CLIENT_ID: fakeGoogle ? FAKE_CLIENT_ID : "",
+    GOOGLE_CLIENT_SECRET: fakeGoogle ? FAKE_CLIENT_SECRET : "",
+    GOOGLE_OIDC_BASE_URL: fakeGoogle?.baseUrl ?? "",
     DATABASE_URL: settings.databaseUrl,
     DATABASE_URL_DIRECT: settings.databaseUrl,
     PORT: String(settings.port),
@@ -257,6 +265,7 @@ export async function startHarness(settings: E2eSettings): Promise<() => Promise
     }
   } catch (error) {
     for (const proc of started.reverse()) await stop(proc, 5000);
+    await fakeGoogle?.close();
     await dropDatabase(settings).catch(() => {});
     throw error;
   }
@@ -265,6 +274,7 @@ export async function startHarness(settings: E2eSettings): Promise<() => Promise
     // Worker first: it finishes or marks its jobs before the web server goes.
     for (const proc of [...started].reverse()) await stop(proc, proc.name === "worker" ? 25_000 : 15_000);
     process.removeListener("exit", killAll);
+    await fakeGoogle?.close();
     if (settings.judge) {
       const left = await sandboxLeftovers(namespace).catch(() => []);
       if (left.length > 0) {

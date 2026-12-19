@@ -71,6 +71,18 @@ test("main pages raise no CSP violation", async ({ browser, baseURL }) => {
   await visit(page, collected, "/register");
   await visit(page, collected, "/does-not-exist");
   await visit(page, collected, "/notices");
+  await visit(page, collected, "/login?error=google_email_exists");
+  // Sign in with Google (docs/specs/google-sign-in.md, AC-GSI-14): the button is a
+  // plain link, so the round trip through the harness's fake issuer and back
+  // via the callback's redirects needs no CSP change.
+  await visit(page, collected, "/login?next=/learn", async (p) => {
+    await p.getByRole("link", { name: "Continue with Google" }).click();
+    await p.getByLabel("Subject").fill(`csp-${username}`);
+    await p.getByLabel("Email", { exact: true }).fill(`google_${username}@example.test`);
+    await p.getByRole("button", { name: "Allow" }).click();
+    await expect(p).toHaveURL(/\/learn$/);
+    await p.waitForLoadState("networkidle");
+  });
 
   const reg = await api.post("/api/auth/register", {
     data: { email: `${username}@example.test`, username, password: PASSWORD },
