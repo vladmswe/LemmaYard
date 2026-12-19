@@ -25,7 +25,10 @@ in a locked-down Docker container.
 - **Practise with friends** in private rooms: invite links, timed sessions with
   a drawn set of problems, a live person × problem scoreboard (solve times,
   splits, "Judging…" while a submit runs), an activity feed, results with a
-  timeline, shared solutions and per-member stats.
+  timeline, shared solutions and per-member stats. **Quick session** on the
+  room page: pick 1 h, 1 h 30 min or 2 h and a difficulty, get 4 random
+  problems; a friend's solve shows up for everyone within seconds (toast,
+  screen-reader status, highlighted cell).
 - **Follow study plans** (`/plans`, behind `PLANS_ENABLED`): ordered problem
   lists with sections, mixing our problems and LeetCode links (only the link
   is kept, nothing is fetched). Private, shared by link or public, with your
@@ -179,6 +182,9 @@ session updates the room's ratings once, when it is finished and nothing is
 still being judged (`src/server/rooms/ratings.ts`). Hosts see each drawn problem's stats
 ("Solved by 58% of 31 rated attempts", only from 10 rated attempts by 3 people, rounded), and ratings show
 their last change ("1540 +14").
+Rooms are linked from the header for everyone; `/rooms` explains them to guests
+([`docs/specs/rooms-v2.md`](docs/specs/rooms-v2.md) §21, which also records the
+live-update audit: short polling, measured latency).
 A session can also include LeetCode problems
 ([`docs/specs/rooms-external-problems.md`](docs/specs/rooms-external-problems.md)): links from the room's
 LeetCode list (Settings) that participants mark solved themselves. They score like solves, are marked

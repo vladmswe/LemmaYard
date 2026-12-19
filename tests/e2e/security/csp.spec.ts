@@ -71,6 +71,8 @@ test("main pages raise no CSP violation", async ({ browser, baseURL }) => {
   await visit(page, collected, "/register");
   await visit(page, collected, "/does-not-exist");
   await visit(page, collected, "/notices");
+  // rooms-v2 §21 (AC-V2-FP-6): the guest rooms explainer.
+  await visit(page, collected, "/rooms");
   await visit(page, collected, "/login?error=google_email_exists");
   // Sign in with Google (docs/specs/google-sign-in.md, AC-GSI-14): the button is a
   // plain link, so the round trip through the harness's fake issuer and back
@@ -143,7 +145,12 @@ test("main pages raise no CSP violation", async ({ browser, baseURL }) => {
   });
   expect(bank.status()).toBe(201);
   const { entry } = (await bank.json()) as { entry: { id: string } };
-  await visit(page, collected, `/rooms/${roomId}`);
+  // rooms-v2 §21: the Quick session dialog on the room page.
+  await visit(page, collected, `/rooms/${roomId}`, async (p) => {
+    await p.getByTestId("quick-session").first().click();
+    await expect(p.getByTestId("quick-session-summary")).toBeVisible();
+    await p.keyboard.press("Escape");
+  });
   await visit(page, collected, `/rooms/${roomId}?tab=settings`);
   // An auto-picked LeetCode slot from the catalog (leetcode-integration) next to the list entry.
   const session = await api.post(`/api/rooms/${roomId}/sessions`, {

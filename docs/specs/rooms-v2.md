@@ -699,3 +699,68 @@ The four items the first build left open (handoff backlog item 8). No schema cha
   room schedule (integration).
 - AC-V2-LO-4 Any member may open a lobby (201, the member is the host); the UI shows "Open the lobby now" to every
   member (existing integration tests, see above).
+
+---
+
+## 21. Practise with friends (2026-12)
+
+The owner's core use case, in his words: "we join, say 'we practise for 1.5 hours, give us random problems of
+difficulty X'; when a friend solves a problem, everyone sees it immediately." He could not find rooms on the site.
+
+### 21.1 Audit: what Rooms v2 already did
+
+| Need | Before this change | Verdict |
+|---|---|---|
+| Session duration | Lobby Duration 45/60/90/120/Other (15–240, step 5); presets keep it. | Done. |
+| Random problems by difficulty | "By difficulty" mode with a Custom mix draws at random inside tiers (unused and unsolved first). By rating is the default. | Done, but 5+ clicks: New session → lobby → By difficulty → Custom → mix steppers → Apply and draw (→ Start). |
+| Everyone sees a solve | Short polling of `GET …/state?after=<cursor>` (`src/lib/rooms/event-source.ts`): lobby 5 s, live 3 s, **1.5 s while any session submit is queued or running** (the `pending` list), hidden tab 10 s, immediate re-poll on the viewer's own verdict, on focus and on reconnect. Events are written by `finalize()` in the judge's transaction. No SSE or push (the Supabase "poke" of §9.2 item 5 was never built). | Works. On the session screen a friend's solve showed only in the matrix and the Activity log (no toast); toasts were on the problem page only. The scoreboard "flash" animated from the cell's own colour to itself, so it was invisible. |
+| Find rooms | Header "Rooms" only when signed in (inside the burger menu below 961 px); `/rooms` redirected guests to the login; the landing had one Rooms card in "Three ways to practice". | Hard to find. |
+
+Latency end to end (verdict written → a friend's session screen shows it), measured by the e2e spec
+`tests/e2e/rooms/friends-practice.spec.ts` with two browser contexts and the real judge worker: see the value in the
+branch report. Expected: the friend's own submit puts the cell into `pending`, which switches every viewer to 1.5 s
+polling, so a verdict reaches the others 0–1.5 s after `finished_at` (+ one state request, ≤ 3 queries). If the
+judge finishes before the next 3 s poll noticed `pending`, the worst case is one 3 s interval. No new transport
+was needed: on Vercel serverless short polling keeps each function call short and the DB load at ≤ 3 queries
+per poll; SSE would hold a function open for the whole session.
+
+### 21.2 What changed
+
+- **Findable.** "Rooms" is in the header for everyone (guests too); below 961 px signed-in users get a "Rooms" link
+  next to the menu button. `/rooms` no longer redirects guests: it explains rooms in three steps (create a team room
+  → share the invite link → start a timed session) with Sign up / Log in. A signed-in user without rooms sees the
+  empty state plus the same steps. The landing page has a section **§ 04 "Practise with friends."** with the steps and
+  a CTA (`/rooms`, or `/register?next=/rooms` for guests).
+- **Quick session.** On the room page (both the Next-session card and the "No session open" card): **Quick
+  session** → Duration 1 h / 1 h 30 min / 2 h (default 1 h 30 min) → Difficulty Easy / Medium / Hard / Mixed
+  (default Mixed = 1 Easy, 2 Medium, 1 Hard) → **Open the lobby**. It creates a normal lobby with `mode:
+  "difficulty"`, a custom mix of 4 problems, no topics and no LeetCode slots (`quickSessionBody`,
+  `src/lib/rooms/quick-session.ts`); explicit fields override the room's default preset, so no schema or API change.
+  Friends join, the host presses Start. Two clicks to a drawn lobby with the defaults.
+- **Instant, accessible solve notice on the session screen.** A friend's solve now also shows as a toast there
+  (visual only: its content is `aria-hidden`), one sentence in a polite status region (`role="status"`,
+  `data-testid="session-announcer"`): "alex solved Problem 2 (12:34)", and the solved cell is outlined for 4 s with a
+  short tint pulse (`data-fresh`; the pulse is skipped under reduced motion, the static outline stays). While the
+  session is live the Activity log is no longer a live region (`aria-live="off"`): the status region speaks each new
+  event once (solves in the short form, failed attempts only with the "Failed attempts" switch on, joins, start and
+  end), so screen readers do not hear a solve twice. Own solves are not announced.
+
+### 21.3 Acceptance criteria
+
+- AC-V2-FP-1 The header shows "Rooms" to guests and signed-in users (desktop nav, mobile menu); below 961 px a
+  signed-in user also has a "Rooms" link in the bar. `/rooms` for a guest shows the three steps and Sign up / Log in
+  links with `next=/rooms` (no redirect); for a user without rooms the empty state and the steps (e2e).
+- AC-V2-FP-2 The landing page has the "Practise with friends." section with the three steps and the CTA (`/rooms` or
+  `/register?next=%2Frooms`) (e2e).
+- AC-V2-FP-3 `quickSessionBody` gives 4 problems, the chosen duration, `mode: "difficulty"`, `mixMode: "manual"` and
+  the mix of the level, no topics and no LeetCode slots (unit); creating a session with it as a plain member gives a
+  lobby with 4 slots of that difficulty (integration); in the UI it takes two clicks with the defaults (e2e: 90 min ·
+  Medium → 4 Medium slots).
+- AC-V2-FP-4 `announcementText`: "alex solved Problem 2 (12:34)"; self-reported "alex marked Problem 2 solved (…)";
+  the viewer's own solve → null; other events use their Activity line (unit).
+- AC-V2-FP-5 E2E (two contexts, real judge): after the friend's accepted submit, the owner's session screen shows the
+  toast, the status sentence and `data-fresh` on the cell; the measured latency from `submissions.finished_at` to the
+  owner's screen is below 3.5 s; the highlight clears after ~4 s; axe 0 serious/critical on the landing page, `/rooms`
+  (guest and empty), the Quick session dialog and the live screen; no horizontal scroll at 390 px.
+- AC-V2-FP-6 CSP walk: the guest `/rooms` page and the room page with the Quick session dialog open raise no
+  violation.

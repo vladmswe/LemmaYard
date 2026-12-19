@@ -159,7 +159,7 @@ test.describe("AC-G-1-3 header link", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto("/learn");
       const nav = page.getByRole("navigation", { name: "Main" });
-      await expect(nav.getByRole("link", { name: "Rooms" })).toBeVisible(); // proves the session
+      await expect(page.getByRole("button", { name: /account menu/ })).toBeVisible(); // proves the session
       await expect(nav.getByRole("link", { name: "Guide" })).toHaveAttribute("href", "/learn");
       await page.setViewportSize({ width: 360, height: 780 });
       await expectNoHorizontalScroll(page);
