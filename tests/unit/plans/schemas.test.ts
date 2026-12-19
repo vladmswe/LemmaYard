@@ -97,6 +97,6 @@ describe("PLANS_ENABLED", () => {
     expect(visibleNavLinks(true).map((l) => l.href)).not.toContain("/plans");
     expect(visibleNavLinks(true, { plans: false }).map((l) => l.href)).not.toContain("/plans");
     expect(visibleNavLinks(true, { plans: true }).map((l) => l.href)).toContain("/plans");
-    expect(visibleNavLinks(false, { plans: true }).map((l) => l.href)).toEqual(["/problems", "/learn", "/plans"]);
+    expect(visibleNavLinks(false, { plans: true }).map((l) => l.href)).toEqual(["/problems", "/learn", "/rooms", "/plans"]);
   });
 });
