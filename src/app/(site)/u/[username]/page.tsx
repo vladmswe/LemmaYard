@@ -1,4 +1,4 @@
-import { ArrowRightIcon, CalendarIcon, CodeXmlIcon } from "lucide-react";
+import { ArrowRightIcon, CalendarIcon, CheckIcon, CircleAlertIcon, CodeXmlIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,19 +7,24 @@ import { cn } from "cn";
 
 import { Qed } from "@/components/brand/qed";
 import { EmptyState } from "@/components/empty-state";
+import { GoogleButton } from "@/components/google-sign-in";
 import { CountUp } from "@/components/motion/count-up";
 import { Reveal } from "@/components/motion/reveal";
 import { NOT_FOUND_TITLE } from "@/components/not-found-content";
 import { DifficultyGlyph } from "@/components/problems/difficulty-badge";
 import { DIFFICULTIES, DIFFICULTY_ORDER } from "@/components/problems/difficulty";
 import { ProofSquares } from "@/components/problems/proof-squares";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { tableLinkClasses } from "@/components/ui/table";
+import { googleLinkMessage } from "@/lib/auth/google";
 import { formatMonthYear, formatShortDate } from "@/lib/format";
 import { initials } from "@/lib/initials";
 import { LANGUAGE_LABELS } from "@/lib/workspace/languages";
+import { hasGoogleIdentity } from "@/server/auth/google/accounts";
+import { isGoogleSignInEnabled } from "@/server/auth/google/oidc";
 import { getCurrentUser } from "@/server/auth/session";
 import { getProfileData } from "@/server/profile";
 import { findUserByUsername } from "@/server/users";
@@ -44,11 +49,14 @@ export async function generateMetadata({
  * most recently solved unique problems. Never any code, and no links into
  * anyone's submissions; the owner additionally gets a link to their history.
  */
-export default async function ProfilePage({ params }: PageProps<"/u/[username]">) {
-  const { username } = await params;
+export default async function ProfilePage({ params, searchParams }: PageProps<"/u/[username]">) {
+  const [{ username }, { google: googleStatus }] = await Promise.all([params, searchParams]);
   const [user, viewer] = await Promise.all([findUserByUsername(username), getCurrentUser()]);
   if (!user) notFound();
   const own = viewer?.id === user.id;
+  // Google sign-in (AC-GSI-12): only the owner sees the link action and its status.
+  const google = own && isGoogleSignInEnabled() ? { linked: await hasGoogleIdentity(user.id) } : null;
+  const googleMessage = google ? googleLinkMessage(googleStatus) : null;
 
   return (
     <>
@@ -75,10 +83,36 @@ export default async function ProfilePage({ params }: PageProps<"/u/[username]">
             </div>
           </div>
           {own && (
-            <Link href="/submissions" className={buttonVariants({ variant: "secondary" })}>
-              Your submissions
-              <ArrowRightIcon aria-hidden data-arrow />
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              {google &&
+                (google.linked ? (
+                  <p className="inline-flex items-center gap-1.5 text-sm text-foreground-secondary" data-testid="google-linked">
+                    <CheckIcon aria-hidden className="size-4 text-success" />
+                    Google account linked
+                  </p>
+                ) : (
+                  <GoogleButton
+                    next={`/u/${user.username}`}
+                    label="Link Google account"
+                    className="w-auto"
+                  />
+                ))}
+              <Link href="/submissions" className={buttonVariants({ variant: "secondary" })}>
+                Your submissions
+                <ArrowRightIcon aria-hidden data-arrow />
+              </Link>
+            </div>
+          )}
+          {googleMessage && (
+            <Alert
+              variant={googleStatus === "linked" ? "success" : "danger"}
+              role="status"
+              className="basis-full"
+              data-testid="google-link-status"
+            >
+              {googleStatus === "linked" ? <CheckIcon aria-hidden /> : <CircleAlertIcon aria-hidden />}
+              <AlertTitle>{googleMessage}</AlertTitle>
+            </Alert>
           )}
         </Reveal>
       </div>

@@ -1,5 +1,6 @@
 // Brute-force and argon2-cost protection for /api/auth/login and
-// /api/auth/register (README "Security"). Checked after the cheap body
+// /api/auth/register (README "Security"), and a per-address limit for the
+// Google sign-in routes. Checked after the cheap body
 // validation and before any DB lookup or argon2 work.
 //
 // Limitation: the limiters are in-memory (createRateLimiter), so each server
@@ -23,12 +24,15 @@ export const AUTH_LIMITS = {
   registerPerAddress: { limit: 5, windowMs: 60 * MINUTE_MS },
   /** Registration attempts per (address, email). */
   registerPerAddressEmail: { limit: 3, windowMs: 60 * MINUTE_MS },
+  /** Google sign-in start + callback requests per address (each callback calls Google). */
+  googlePerAddress: { limit: 30, windowMs: 15 * MINUTE_MS },
 } as const;
 
 export const loginAddressEmailLimiter = createRateLimiter(AUTH_LIMITS.loginPerAddressEmail);
 export const loginAddressLimiter = createRateLimiter(AUTH_LIMITS.loginPerAddress);
 export const registerAddressLimiter = createRateLimiter(AUTH_LIMITS.registerPerAddress);
 export const registerAddressEmailLimiter = createRateLimiter(AUTH_LIMITS.registerPerAddressEmail);
+export const googleAddressLimiter = createRateLimiter(AUTH_LIMITS.googlePerAddress);
 
 export const LOGIN_RATE_LIMITED = "Too many login attempts.";
 export const REGISTER_RATE_LIMITED = "Too many sign-up attempts.";
@@ -104,6 +108,16 @@ export function hitRegisterLimit(keys: AuthLimitKeys): NextResponse | null {
   return null;
 }
 
+/**
+ * Counts one Google sign-in request (start or callback) for the client
+ * address; false when the address is over its budget (AC-GSI-9).
+ */
+export function googleRequestAllowed(request: Request): boolean {
+  if (!limitsEnabled()) return true;
+  const address = clientAddress(request) ?? UNKNOWN_ADDRESS;
+  return googleAddressLimiter.hit(`g:${address}`).ok;
+}
+
 /** Drops all auth limiter state (tests). */
 export function resetAuthLimits(): void {
   for (const limiter of [
@@ -111,6 +125,7 @@ export function resetAuthLimits(): void {
     loginAddressLimiter,
     registerAddressLimiter,
     registerAddressEmailLimiter,
+    googleAddressLimiter,
   ]) {
     limiter.reset();
   }

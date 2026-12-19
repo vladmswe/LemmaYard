@@ -5,14 +5,17 @@ import { redirect } from "next/navigation";
 import { LemmaOfTheDayPanel } from "@/components/auth-aside";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
+import { GoogleSignInBlock } from "@/components/google-sign-in";
+import { googleErrorMessage } from "@/lib/auth/google";
 import { DEFAULT_REDIRECT, safeRedirectPath } from "@/lib/safe-redirect";
+import { isGoogleSignInEnabled } from "@/server/auth/google/oidc";
 import { getCurrentUser } from "@/server/auth/session";
 import { getLemmaOfTheDay } from "@/server/landing";
 
 export const metadata: Metadata = { title: "Log in · LemmaYard", description: "Log in to LemmaYard to keep practicing." };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const { next: rawNext } = await searchParams;
+  const { next: rawNext, error } = await searchParams;
   const next = safeRedirectPath(Array.isArray(rawNext) ? rawNext[0] : rawNext);
   if (await getCurrentUser()) redirect(next);
 
@@ -35,6 +38,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </p>
       }
     >
+      {isGoogleSignInEnabled() && (
+        <GoogleSignInBlock
+          next={next === DEFAULT_REDIRECT ? null : next}
+          error={googleErrorMessage(error)}
+        />
+      )}
       <AuthForm mode="login" next={next} />
     </AuthCard>
   );
