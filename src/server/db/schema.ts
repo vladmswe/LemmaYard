@@ -12,6 +12,9 @@
 // reference solutions present) and `wide_ints`.
 // Migration 0007 study_plans (community C2, docs/specs/community.md §C.1) adds the
 // study plan tables at the end of this file.
+// Migration 0009 (docs/specs/google-sign-in.md, AC-GSI-11): users.password_hash
+// becomes nullable (Google-only accounts) and user_identities links external
+// sign-in identities to users.
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -85,7 +88,8 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull().unique(),
     username: text("username").notNull().unique(),
-    passwordHash: text("password_hash").notNull(),
+    /** argon2id hash; null for accounts created with Google sign-in (no password). */
+    passwordHash: text("password_hash"),
     /**
      * Rooms v2 §6.4: optional self-reported LeetCode contest rating. Private
      * (only its owner reads it); only seeds a member's first rating in a room.
@@ -104,6 +108,36 @@ export const users = pgTable(
       "users_leetcode_rating_range",
       sql`${t.leetcodeRating} IS NULL OR ${t.leetcodeRating} BETWEEN 0 AND 4000`,
     ),
+  ],
+).enableRLS();
+
+/** External sign-in providers (docs/specs/google-sign-in.md). */
+export const IDENTITY_PROVIDERS = ["google"] as const;
+export type IdentityProvider = (typeof IDENTITY_PROVIDERS)[number];
+
+/**
+ * One external identity (OpenID `sub` of a provider) linked to a user. Linked
+ * only by an explicit sign-in (new account) or by a signed-in user, never by
+ * matching emails (AC-GSI-5). `email` is the provider's verified email at
+ * link time, informational only.
+ */
+export const userIdentities = pgTable(
+  "user_identities",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull().$type<IdentityProvider>(),
+    subject: text("subject").notNull(),
+    email: text("email").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique("user_identities_provider_subject_unique").on(t.provider, t.subject),
+    index("user_identities_user_idx").on(t.userId),
+    check("user_identities_provider", sql`${t.provider} IN ('google')`),
+    check("user_identities_subject", sql`char_length(${t.subject}) BETWEEN 1 AND 255`),
   ],
 ).enableRLS();
 
