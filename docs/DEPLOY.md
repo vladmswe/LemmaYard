@@ -335,7 +335,8 @@ To switch the judge off again: set `JUDGE_ENABLED=0` (or remove
   creation (1 vCPU / 2 GB for a few seconds, billed per started minute), so
   about 5,000 judgements a month are free. When the allowance is used up,
   Vercel pauses sandbox creation until the next cycle (no charge): Runs and
-  Submits then end as **Internal error** with a "sandbox" reason.
+  Submits then end as **Internal error** ("the judge is temporarily
+  unavailable"); the logs show the reason.
 - **Pro**: about $0.0008 per judgement, inside the $20 monthly credit for this
   project's size. Set a Spend Management limit if you want a hard cap.
 - Per-user limits (`MAX_ACTIVE_PER_USER`, `RUN_RATE_PER_MIN`,
@@ -348,7 +349,7 @@ To switch the judge off again: set `JUDGE_ENABLED=0` (or remove
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Every Run/Submit ends as Internal error, logs show `"msg":"judged"` with `"reason":"internal error: sandbox: ..."` mentioning authentication / OIDC / 401 / 403 | OIDC federation disabled for the project | Step 1, then redeploy. |
+| Every Run/Submit ends as Internal error ("the judge is temporarily unavailable"), logs show `"msg":"sandbox failed"` with a `"reason"` mentioning authentication / OIDC / 401 / 403 | OIDC federation disabled for the project | Step 1, then redeploy. |
 | Same, reason mentions quota, limit or 429 | Hobby allowance used up or more than 10 sandboxes at once | Wait for the next cycle, or upgrade to Pro. |
 | Submissions stay "queued" and the UI says "Judge is unavailable" | `JUDGE_EXECUTOR` not set for this environment, or not redeployed | Step 2–3; `/api/health` must say `"judge":"enabled"`. |
 | Internal error "worker crashed or timed out" | The function was stopped mid-run (deploy, platform restart); the row is closed after `STALE_RUNNING_MIN` minutes | Submit again. |

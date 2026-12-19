@@ -76,8 +76,9 @@ executor   = VercelSandboxExecutor: create microVM (image per language) → uplo
   frames are parsed by `FrameParser` with the per-run nonce, the Submit stop
   on the first wrong answer, the wall clock (`3000 + min(n × limit,
   WALL_CAP_MS) + compileAllowanceMs`) and the 1 MB output cap are enforced on
-  our side, and `decideVerdict` decides. Platform failures (quota, API errors)
-  become `internal_error` with a one-line reason.
+  our side, and `decideVerdict` decides. Platform failures (quota, API errors,
+  a call past its time bound) become `internal_error` with a generic "judge
+  temporarily unavailable" text; the one-line reason goes to the server log.
 - **Inside the VM**: no shell, an argument array. A fixed, trusted launcher
   (Python `-c` / Node `-e`) opens the payload file as stdin, deletes it and
   starts the unchanged harness. Memory: the VM has 2 GB and no per-job

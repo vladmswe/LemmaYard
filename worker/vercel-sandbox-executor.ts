@@ -19,6 +19,7 @@ import {
   wallBudgetMs,
 } from "./docker-executor";
 import { decideVerdict, frameFails, internalErrorResult, type RunObservation } from "./judge";
+import { jsonLogger, type Logger } from "./loop";
 import { FrameParser, type SandboxPayload } from "./protocol";
 import type { ExecJob, ExecResult, Executor, Language } from "./types";
 
@@ -30,6 +31,18 @@ export const VM_PAYLOAD_PATH = `${VM_DIR}/payload.json`;
 const SESSION_MARGIN_MS = 60_000;
 /** After a kill, how long to wait for the command to report its exit. */
 const KILL_GRACE_MS = 5000;
+/**
+ * Bounds for single platform calls: a hung API call must not hold the drain
+ * (src/server/judge-runner.ts) past the function's time limit. Starting the
+ * command is bounded here; the command itself by the wall clock.
+ */
+export const SANDBOX_CALL_TIMEOUT_MS = { create: 30_000, writeFiles: 15_000, run: 15_000, stop: 10_000 } as const;
+type SandboxCall = keyof typeof SANDBOX_CALL_TIMEOUT_MS;
+/**
+ * What the user sees when the platform fails (API error, quota, timeout); the
+ * real reason goes to the server log only.
+ */
+export const SANDBOX_UNAVAILABLE_TEXT = "internal error: the judge is temporarily unavailable; try again in a minute";
 
 export type SandboxCreateOptions = {
   image: string;
@@ -51,10 +64,12 @@ export type SandboxCommand = {
   kill(): Promise<void>;
 };
 
+/** Every call gets an AbortSignal that fires after its `SANDBOX_CALL_TIMEOUT_MS` bound. */
 export type SandboxVm = {
-  writeFiles(files: { path: string; content: Buffer }[]): Promise<void>;
-  run(options: SandboxRunOptions): Promise<SandboxCommand>;
-  stop(): Promise<void>;
+  writeFiles(files: { path: string; content: Buffer }[], signal: AbortSignal): Promise<void>;
+  /** `signal` bounds starting the command only, never the running command. */
+  run(options: SandboxRunOptions, signal: AbortSignal): Promise<SandboxCommand>;
+  stop(signal: AbortSignal): Promise<void>;
 };
 
 /**
@@ -62,7 +77,7 @@ export type SandboxVm = {
  * every VM with all egress denied, no environment and no persistence.
  */
 export type SandboxClient = {
-  create(options: SandboxCreateOptions): Promise<SandboxVm>;
+  create(options: SandboxCreateOptions, signal: AbortSignal): Promise<SandboxVm>;
 };
 
 export type VercelSandboxConfig = {
@@ -74,7 +89,36 @@ export type VercelSandboxConfig = {
   wallCapMs: number;
   /** Harness sources; defaults to the `sandbox/` files of `VM_LANGUAGES`. */
   harness?: Record<Language, Buffer>;
+  /** Platform failures are logged here (never user code or output); defaults to JSON lines. */
+  log?: Logger;
 };
+
+/**
+ * Runs one platform call with an AbortSignal that fires after its bound, and
+ * gives up waiting at the same moment even if the call ignores the signal.
+ */
+async function bounded<T>(call: SandboxCall, fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const ms = SANDBOX_CALL_TIMEOUT_MS[call];
+  const controller = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  const timedOut = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error(`sandbox ${call} timed out after ${ms} ms`);
+      controller.abort(error);
+      reject(error);
+    }, ms);
+  });
+  try {
+    return await Promise.race([fn(controller.signal), timedOut]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** One line, at most 300 characters: platform error text only (never user code or output). */
+function platformReason(error: unknown): string {
+  return error instanceof Error ? error.message.split("\n")[0]!.slice(0, 300) : String(error).slice(0, 300);
+}
 
 /**
  * Python launcher (trusted, fixed text): caps the address space at the
@@ -239,14 +283,15 @@ async function attach(vm: SandboxVm, job: ExecJob, nonce: string, wallMs: number
   let exitCode: number | null = null;
   try {
     const { cmd, args } = vmCommand(job.language, job.limits.memoryMb);
-    command = await vm.run({ cmd, args, timeoutMs: wallMs + 2000, onOutput });
+    command = await bounded("run", (signal) => vm.run({ cmd, args, timeoutMs: wallMs + 2000, onOutput }, signal));
     // Killed while the command was starting (output cap or wall clock).
     if (killRequested) command.kill().catch(() => {});
     command.done.catch(() => {}); // a late rejection after the grace period is not an error
     exitCode = await Promise.race([command.done.then((r) => r.exitCode), killedAndGraceOver]);
   } catch (error) {
     // A killed command may end its log stream with an error: that is expected.
-    if (!killRequested) throw error;
+    // A command that never started is a platform failure, even after the wall clock fired.
+    if (!killRequested || command === null) throw error;
   } finally {
     clearTimeout(wallTimer);
   }
@@ -262,6 +307,7 @@ async function attach(vm: SandboxVm, job: ExecJob, nonce: string, wallMs: number
 
 export function createVercelSandboxExecutor(config: VercelSandboxConfig, client: SandboxClient): Executor {
   let harness = config.harness;
+  const log = config.log ?? jsonLogger;
   return async function vercelSandboxExecutor(job: ExecJob): Promise<ExecResult> {
     const effective = effectiveTimeLimitMs(job.language, job.limits.timeMs, config);
     const wallMs =
@@ -270,24 +316,31 @@ export function createVercelSandboxExecutor(config: VercelSandboxConfig, client:
     let vm: SandboxVm | null = null;
     try {
       harness ??= loadHarness();
-      vm = await client.create({
-        image: config.images[job.language],
-        timeoutMs: wallMs + SESSION_MARGIN_MS,
-      });
-      await vm.writeFiles([
+      const files = [
         { path: vmHarnessPath(job.language), content: harness[job.language] },
         { path: VM_PAYLOAD_PATH, content: Buffer.from(`${JSON.stringify(payload)}\n`) },
-      ]);
+      ];
+      const created = await bounded("create", (signal) =>
+        client.create({ image: config.images[job.language], timeoutMs: wallMs + SESSION_MARGIN_MS }, signal),
+      );
+      vm = created;
+      await bounded("writeFiles", (signal) => created.writeFiles(files, signal));
       const attached = await attach(vm, job, payload.nonce, wallMs);
       // No container runtime reports OOM here: the memory limit is enforced
       // in-process (RLIMIT_AS for Python, the V8 heap flag for Node, -Xmx for
       // Java, whose runner exits with code 3 on an OOM outside a test).
       return decideVerdict(job, { ...attached, oomKilled: false });
     } catch (error) {
-      const reason = error instanceof Error ? error.message.split("\n")[0]!.slice(0, 300) : String(error).slice(0, 300);
-      return internalErrorResult(job, `internal error: sandbox: ${reason}`);
+      log({ level: "error", msg: "sandbox failed", language: job.language, reason: platformReason(error) });
+      return internalErrorResult(job, SANDBOX_UNAVAILABLE_TEXT);
     } finally {
-      if (vm) await vm.stop().catch(() => {});
+      // Never holds the drain: the platform stops the VM at its session timeout anyway.
+      const started = vm;
+      if (started) {
+        await bounded("stop", (signal) => started.stop(signal)).catch((error: unknown) => {
+          log({ level: "warn", msg: "sandbox stop failed", language: job.language, reason: platformReason(error) });
+        });
+      }
     }
   };
 }

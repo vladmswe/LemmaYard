@@ -2,16 +2,21 @@
 // real client needs the owner's OIDC token). Covers what the executor itself
 // decides: what enters the VM (inputs only, never `expected`), how the VM is
 // created and always stopped, frames with the nonce, the Submit stop, the
-// wall clock, the output cap and platform failures. The launcher + harness
+// wall clock, the output cap, platform failures and the time bounds of every
+// platform call (a hung SDK call never holds the drain). The launcher + harness
 // inside a real Linux sandbox are covered by
 // tests/integration/sandbox-vercel-executor.test.ts.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { LogEntry } from "../../worker/loop";
 
 import { createParams } from "../../worker/vercel-sandbox-client";
 import {
   createVercelSandboxExecutor,
   NODE_LAUNCHER,
   PYTHON_LAUNCHER,
+  SANDBOX_CALL_TIMEOUT_MS,
+  SANDBOX_UNAVAILABLE_TEXT,
   VM_PAYLOAD_PATH,
   vmCommand,
   vmHarnessPath,
@@ -28,6 +33,7 @@ const harness = {
   java: Buffer.from("// java harness"),
 };
 const IMAGES = { python: "img/python", javascript: "img/node", java: "img/java" } as const;
+let logs: LogEntry[] = [];
 const config = {
   images: { ...IMAGES },
   timeMultPython: 2,
@@ -35,6 +41,7 @@ const config = {
   timeMultJava: 2,
   wallCapMs: 30_000,
   harness,
+  log: (entry: LogEntry) => logs.push(entry),
 };
 
 type Payload = { nonce: string; tests: { input: Record<string, unknown> }[] } & Record<string, unknown>;
@@ -47,25 +54,39 @@ type Script = (io: {
   killed: () => boolean;
 }) => Promise<number | "hang">;
 
-function fakeClient(script: Script, options: { failCreate?: Error; failRun?: Error } = {}) {
+type PlatformCall = "create" | "writeFiles" | "run" | "stop";
+/** Never settles, like an SDK call whose request hangs (the fake ignores the signal on purpose). */
+const never = () => new Promise<never>(() => {});
+
+function fakeClient(
+  script: Script,
+  options: { failCreate?: Error; failRun?: Error; failStop?: Error; hang?: PlatformCall } = {},
+) {
   const calls = {
     created: [] as SandboxCreateOptions[],
     files: [] as { path: string; content: Buffer }[],
     runs: [] as Omit<SandboxRunOptions, "onOutput">[],
+    signals: {} as Partial<Record<PlatformCall, AbortSignal>>,
     kills: 0,
     stops: 0,
   };
   const client: SandboxClient = {
-    async create(opts) {
+    async create(opts, signal) {
       calls.created.push(opts);
+      calls.signals.create = signal;
       if (options.failCreate) throw options.failCreate;
+      if (options.hang === "create") return never();
       return {
-        async writeFiles(files) {
+        async writeFiles(files, signal) {
+          calls.signals.writeFiles = signal;
+          if (options.hang === "writeFiles") return never();
           calls.files.push(...files);
         },
-        async run({ onOutput, ...rest }) {
+        async run({ onOutput, ...rest }, signal) {
           calls.runs.push(rest);
+          calls.signals.run = signal;
           if (options.failRun) throw options.failRun;
+          if (options.hang === "run") return never();
           const payloadFile = calls.files.find((f) => f.path === VM_PAYLOAD_PATH)!;
           const payload = JSON.parse(payloadFile.content.toString("utf8")) as Payload;
           let killed = false;
@@ -92,8 +113,11 @@ function fakeClient(script: Script, options: { failCreate?: Error; failRun?: Err
             },
           };
         },
-        async stop() {
+        async stop(signal) {
           calls.stops += 1;
+          calls.signals.stop = signal;
+          if (options.failStop) throw options.failStop;
+          if (options.hang === "stop") return never();
         },
       };
     },
@@ -126,6 +150,10 @@ const correct: Script = async ({ payload, frame }) => {
   frame(done);
   return 0;
 };
+
+beforeEach(() => {
+  logs = [];
+});
 
 afterEach(() => {
   vi.useRealTimers();
@@ -235,17 +263,76 @@ describe("VercelSandboxExecutor", () => {
     expect(r.error).toBe("program exited unexpectedly (exit code 1)");
   });
 
-  it("platform failures are internal_error, with a one-line reason; the VM is stopped when it exists", async () => {
-    const create = fakeClient(correct, { failCreate: new Error("sandbox quota exceeded\nstack...") });
+  it("platform failures are internal_error with a generic text; the real reason is logged, the VM stopped when it exists", async () => {
+    const create = fakeClient(correct, { failCreate: new Error("Status code 403 is not ok: forbidden\nstack...") });
     const r1 = await createVercelSandboxExecutor(config, create.client)(job("python"));
     expect(r1.status).toBe("internal_error");
-    expect(r1.error).toBe("internal error: sandbox: sandbox quota exceeded");
+    expect(r1.error).toBe(SANDBOX_UNAVAILABLE_TEXT);
+    expect(r1.error).not.toContain("403");
     expect(create.calls.stops).toBe(0);
+    expect(logs).toEqual([
+      { level: "error", msg: "sandbox failed", language: "python", reason: "Status code 403 is not ok: forbidden" },
+    ]);
 
     const run = fakeClient(correct, { failRun: new Error("command failed") });
     const r2 = await createVercelSandboxExecutor(config, run.client)(job("javascript"));
     expect(r2.status).toBe("internal_error");
+    expect(r2.error).toBe(SANDBOX_UNAVAILABLE_TEXT);
     expect(run.calls.stops).toBe(1);
+    // Logs carry the platform reason only: never the code or the payload.
+    expect(JSON.stringify(logs)).not.toContain("class Solution");
+    expect(JSON.stringify(logs)).not.toContain("nums");
+  });
+});
+
+describe("VercelSandboxExecutor: every platform call is time-bounded", () => {
+  it.each([
+    ["create", 0],
+    ["writeFiles", 1],
+    ["run", 1],
+  ] as const)("a hung %s ends the job as internal_error after its bound (aborting the call)", async (call, stops) => {
+    vi.useFakeTimers();
+    const { client, calls } = fakeClient(correct, { hang: call });
+    const pending = createVercelSandboxExecutor(config, client)(job("javascript"));
+    await vi.advanceTimersByTimeAsync(SANDBOX_CALL_TIMEOUT_MS[call] - 1);
+    expect(calls.signals[call]?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    const r = await pending;
+    // Not time_limit, even though the wall clock (7 s) fired while `run` hung.
+    expect(r.status).toBe("internal_error");
+    expect(r.error).toBe(SANDBOX_UNAVAILABLE_TEXT);
+    expect(calls.signals[call]?.aborted).toBe(true);
+    expect(calls.stops).toBe(stops);
+    expect(logs).toEqual([
+      {
+        level: "error",
+        msg: "sandbox failed",
+        language: "javascript",
+        reason: `sandbox ${call} timed out after ${SANDBOX_CALL_TIMEOUT_MS[call]} ms`,
+      },
+    ]);
+  });
+
+  it("a hung stop never holds the drain: the verdict stands and a warning is logged", async () => {
+    vi.useFakeTimers();
+    const { client, calls } = fakeClient(correct, { hang: "stop" });
+    const pending = createVercelSandboxExecutor(config, client)(job("python"));
+    await vi.advanceTimersByTimeAsync(SANDBOX_CALL_TIMEOUT_MS.stop);
+    const r = await pending;
+    expect(r.status).toBe("accepted");
+    expect(calls.signals.stop?.aborted).toBe(true);
+    expect(logs).toEqual([
+      { level: "warn", msg: "sandbox stop failed", language: "python", reason: "sandbox stop timed out after 10000 ms" },
+    ]);
+  });
+
+  it("a failing stop is logged, not thrown", async () => {
+    const { client } = fakeClient(correct, { failStop: new Error("Status code 500 is not ok") });
+    const r = await createVercelSandboxExecutor(config, client)(job("python"));
+    expect(r.status).toBe("accepted");
+    expect(logs).toEqual([
+      { level: "warn", msg: "sandbox stop failed", language: "python", reason: "Status code 500 is not ok" },
+    ]);
   });
 });
 

@@ -2,6 +2,8 @@
 // On Vercel the SDK authenticates with the deployment's OIDC token; nothing
 // here reads or passes credentials. Every VM: 1 vCPU, all egress denied
 // (DNS included), no environment, not persistent (no snapshot on stop).
+// Every call takes the executor's AbortSignal (its time bound); for the
+// detached command the SDK uses it for the start request only.
 import { Sandbox } from "@vercel/sandbox";
 
 import type { SandboxClient, SandboxCommand, SandboxCreateOptions, SandboxRunOptions, SandboxVm } from "./vercel-sandbox-executor";
@@ -20,14 +22,14 @@ export function createParams(options: SandboxCreateOptions) {
 
 export function vercelSandboxClient(): SandboxClient {
   return {
-    async create(options: SandboxCreateOptions): Promise<SandboxVm> {
-      const sandbox = await Sandbox.create(createParams(options));
+    async create(options: SandboxCreateOptions, signal: AbortSignal): Promise<SandboxVm> {
+      const sandbox = await Sandbox.create({ ...createParams(options), signal });
       return {
-        async writeFiles(files) {
-          await sandbox.writeFiles(files);
+        async writeFiles(files, writeSignal) {
+          await sandbox.writeFiles(files, { signal: writeSignal });
         },
-        async run({ cmd, args, timeoutMs, onOutput }: SandboxRunOptions): Promise<SandboxCommand> {
-          const command = await sandbox.runCommand({ cmd, args, cwd: VM_DIR, detached: true, timeoutMs });
+        async run({ cmd, args, timeoutMs, onOutput }: SandboxRunOptions, runSignal: AbortSignal): Promise<SandboxCommand> {
+          const command = await sandbox.runCommand({ cmd, args, cwd: VM_DIR, detached: true, timeoutMs, signal: runSignal });
           const done = (async () => {
             // The log stream ends when the command exits, so every frame has
             // arrived before the exit code is read.
@@ -42,8 +44,8 @@ export function vercelSandboxClient(): SandboxClient {
             kill: () => command.kill("SIGKILL"),
           };
         },
-        async stop() {
-          await sandbox.stop();
+        async stop(stopSignal) {
+          await sandbox.stop({ signal: stopSignal });
         },
       };
     },
