@@ -13,7 +13,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { getLesson } from "@/content/learn";
+import { linkedPrerequisites } from "@/content/learn";
 import { buildRoadmap } from "@/lib/guide/content/roadmap";
 import { TRACK_LABELS, type LessonData, type LessonMeta } from "@/lib/guide/content/types";
 
@@ -63,7 +63,7 @@ export function LessonShell({
   published: readonly LessonMeta[];
 }) {
   const { meta } = lesson;
-  const prereqs = meta.prerequisites.map((s) => getLesson(s)).filter((l): l is LessonMeta => Boolean(l));
+  const prereqs = linkedPrerequisites(meta);
   const groups = buildRoadmap(published).map((s) => ({
     label: s.label,
     lessons: s.lessons.map((l) => ({ slug: l.slug, title: l.title, order: l.order })),

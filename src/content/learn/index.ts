@@ -135,3 +135,12 @@ export function getLesson(slug: string): LessonMeta | undefined {
 export function publishedLessons(lessons: readonly LessonMeta[] = LESSONS): LessonMeta[] {
   return lessons.filter((l) => l.status === "published").sort((a, b) => a.order - b.order);
 }
+
+/**
+ * The prerequisites a page may link to: only published lessons, in the order
+ * meta.ts lists them. A draft prerequisite is left out until it is published,
+ * so no lesson page or roadmap card links to an unfinished lesson.
+ */
+export function linkedPrerequisites(meta: LessonMeta, lookup: (slug: string) => LessonMeta | undefined = getLesson): LessonMeta[] {
+  return meta.prerequisites.map((s) => lookup(s)).filter((l): l is LessonMeta => l?.status === "published");
+}
