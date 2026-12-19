@@ -18,12 +18,13 @@ import { getEnv, isJudgeEnabled } from "@/server/env";
 
 /**
  * New claims stop after this; a claimed job then needs at most the wall
- * budget (≤ 33 s) plus VM start/stop, far inside the 300 s function limit.
+ * budget (≤ 33 s plus a compile allowance) plus the bounded VM calls
+ * (`SANDBOX_CALL_TIMEOUT_MS`), far inside the routes' `maxDuration` of 300 s.
  */
 export const CLAIM_WINDOW_MS = 120_000;
 /** The sweep (stale rows, old Runs, room sessions) runs at most this often per instance. */
 export const SWEEP_EVERY_MS = 30_000;
-/** Same, when a poll sees a row `running` past the stale limit. */
+/** Same, when a poll sees a row `running` past the stale limit or a request hits the active cap. */
 const FORCED_SWEEP_EVERY_MS = 5000;
 /** A queued row older than this makes a poll schedule a drain (the POST already did once). */
 export const KICK_AFTER_QUEUED_MS = 3000;

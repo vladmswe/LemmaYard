@@ -209,6 +209,10 @@ export async function createSubmission(
   if ("failed" in outcome) return internalServerError(`submissions.${kind}_insert_failed`, outcome.failed);
   if (!outcome.ok && outcome.reason === "session") return rejectSession(outcome.rejection);
   if (!outcome.ok) {
+    // Rows of this user left `running` by a killed function would keep them at
+    // the cap until some drain sweeps: sweep now (in-process judge only; the
+    // forced sweep keeps its per-instance rate limit).
+    if (outcome.reason === "active") scheduleJudge({ forceSweep: true });
     const message =
       outcome.reason === "active"
         ? `You already have ${env.MAX_ACTIVE_PER_USER} submissions in progress; wait for them to finish`

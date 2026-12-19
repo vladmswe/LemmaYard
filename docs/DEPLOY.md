@@ -305,6 +305,9 @@ the verdict. No server, Docker or worker to run. Why this and not a VPS:
    OIDC Federation**: it must be **enabled** (it is by default for new
    projects; keep issuer mode **Team**). This is how the app authenticates to
    Vercel Sandbox: no token or API key to create or paste.
+   Also keep **Settings → Functions → Fluid Compute** on (the default for new
+   projects): the judging routes declare `maxDuration` 300 s, and without
+   Fluid compute Hobby caps functions at 60 s.
 2. Vercel → project → **Settings → Environment Variables** → Add, environment
    **Production** (and Preview if you test there):
    - `JUDGE_EXECUTOR` = `vercel-sandbox`
