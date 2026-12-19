@@ -266,9 +266,9 @@ host for that run; deploys happen through Git pushes to `main`.
 6. Features F1-F5 (`docs/specs/features-f1-f5.md`), one additive migration each.
 7. More languages after Java (C++, Go, TypeScript): custom Vercel Sandbox images
    need `vercel vcr build` by the owner; measure start-up time first.
-8. Rooms v2 leftovers: problem stats line ("solved by N% of M attempts"),
-   "last rating change" next to ratings, lobby head "Planned for ..." from the
-   schedule, "Open the lobby now" currently shown to every member.
+8. Rooms v2 leftovers: done on `feature/rooms-v2-leftovers` (`docs/specs/rooms-v2.md` §20:
+   problem stats line, last rating change, lobby head "Planned for …" from the
+   schedule; "Open the lobby now" for every member matches the server rule).
 9. Open-source setup (after the owner confirms): CONTRIBUTING with DCO,
    issue/PR templates, Claude Code Action workflow with a monthly budget cap,
    thumbs-up voting convention, labels. Drafts exist outside the repo; ask the

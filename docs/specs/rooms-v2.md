@@ -655,3 +655,47 @@ Order: V2-1 → (V2-2 ∥ V2-3 ∥ V2-4) → V2-5. If only one thing ships first
 - **D1 — selection mode default: "By rating".** "By difficulty" stays as an alternative; "I'll pick them" stays.
 - **D2 — rating scope: PER ROOM.** Every member has exactly ONE rating inside a room (stored on the room membership, not on the user); the same person has independent ratings in different rooms. All members of a room get the SAME problems, chosen from the ratings of that room's participants. The optional self-reported LeetCode contest rating (profile field) only seeds a member's initial rating when they join a room (otherwise the cold-start rules apply). Wherever this spec says "global rating", read "per-room rating"; the data model must put `rating`, `rated_games` (and provisional flag) on `room_members`, and `profiles`/`users` only holds the optional self-reported seed.
 - **D3 — visibility:** every member of a room sees every other member's rating in that room (lobby, scoreboard, results, members tab). Ratings are not shown outside the room; the self-reported LeetCode rating is visible only to its owner.
+
+---
+
+## 20. Leftovers (as built, 2026-12)
+
+The four items the first build left open (handoff backlog item 8). No schema change.
+
+- **Problem stats line** (§2.3, §6.8, §12). In a rating-mode lobby the host/owner sees under each drawn problem
+  "Solved by 58% of 31 rated attempts · Avg rating of solvers 1560", or "Not enough rated attempts yet (6 of 10):
+  rating is the author's estimate" / "Not enough people yet (2 of 3): …". Source: one grouped query
+  (`loadProblemStats`, `src/server/rooms/ratings.ts`) over every session on LemmaYard whose ratings were applied
+  (`rated_at`); a pair is an *active* participant (at least one judged attempt, the rating rule of §6.2) × the problem,
+  solved = accepted in the session, the solvers' rating is their `rating_at_start`. Thresholds and rounding are
+  applied on the server (`problemStatsView`, `src/lib/rooms/problem-stats.ts`) before anything is sent; non-hosts
+  never get the field. The lobby view adds this one query only in rating mode for the host; the results path is
+  unchanged.
+- **Last rating change** (§2.4, §13). The attendance card's rating chip and the Members tab show "1540 +14": the
+  `rating_delta` of the member's most recent applied session in this room in which they were active, counted from
+  when they (re)joined the room (a correlated subquery in the member list, still one query). Always a sign and a
+  number, with an sr-only "last change"; nothing when there is none or it was 0.
+- **Lobby head "Planned for …"** (§2.4, §5). The head reads the lobby's current planned time (it follows the host's
+  edits). When that time is an occurrence of the room's weekly schedule it is shown in the schedule's zone, like the
+  Next-session card: "Lobby · Room · Planned for Sat, Oct 24 · 18:00 (Europe/Kyiv) · weekly session"; any other
+  planned time stays in the viewer's local time. The session page reads `rooms.schedule` only for a lobby.
+- **"Open the lobby now" for every member.** Checked against the server: `createSession`
+  (`src/server/rooms/sessions.ts`, `POST /api/rooms/:roomId/sessions`) only requires room membership; the creator
+  becomes the lobby's host, and Start stays with the host (or the room owner). So the button, the no-schedule preset
+  picker and the copy "Anyone in the room can open the lobby; the host presses Start" agree with the server; nothing
+  was restricted. Covered by `rooms-ratings-api.test.ts` (a plain member creates a session from a preset) and
+  `rooms-sessions-api.test.ts`.
+
+**Acceptance criteria**
+- AC-V2-LO-1 `loadProblemStats` counts pairs of active participants in applied sessions only (unapplied sessions and
+  people who never submitted are ignored) with the solvers' mean start rating; the host's rating-mode lobby carries
+  the rounded line, a member's lobby JSON has no stats (integration); thresholds n ≥ 10, ≥ 3 people, whole %,
+  10 rating points and the copy (unit).
+- AC-V2-LO-2 The member list returns each member's last change from their most recent applied session where they were
+  active (an inactive later session keeps the earlier change; sessions before the member joined do not count); the
+  label always has a sign (unit + integration).
+- AC-V2-LO-3 `isScheduleOccurrence` / `scheduledPlannedText` recognise occurrences across the October DST change and
+  format them in the schedule's zone; other times fall back to local time (unit); a lobby's page data carries the
+  room schedule (integration).
+- AC-V2-LO-4 Any member may open a lobby (201, the member is the host); the UI shows "Open the lobby now" to every
+  member (existing integration tests, see above).
