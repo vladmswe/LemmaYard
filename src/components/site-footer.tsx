@@ -4,7 +4,7 @@ import { Logo } from "@/components/brand/logo";
 import { cn } from "cn";
 
 import { LEETCODE_ATTRIBUTION } from "@/lib/leetcode/labels";
-import { getCurrentUser } from "@/server/auth/session";
+import { getCurrentUserOrGuest } from "@/server/auth/session";
 import { isCommunityEnabled } from "@/server/community/flags";
 
 type FooterLink = { href: string; label: string };
@@ -16,7 +16,7 @@ type FooterLink = { href: string; label: string };
  * problem workspace.
  */
 export async function SiteFooter() {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserOrGuest();
   const community = isCommunityEnabled();
   const columns: { title: string; links: FooterLink[] }[] = [
     {

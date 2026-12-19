@@ -1,12 +1,14 @@
 // The only access points to the session (AC-M2-4): pages, layouts and route
-// handlers call getCurrentUser() / requireUser(); nothing else reads the cookie.
+// handlers call getCurrentUser() / requireUser() (page chrome:
+// getCurrentUserOrGuest()); nothing else reads the cookie.
 import { eq } from "drizzle-orm";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { cache } from "react";
 
 import { getDb } from "@/server/db";
 import { users } from "@/server/db/schema";
+import { logError } from "@/server/log";
 
 import { SESSION_COOKIE } from "./cookie";
 import { verifySessionToken } from "./token";
@@ -46,3 +48,20 @@ export async function requireUser(nextPath: string): Promise<SessionUser> {
   if (!user) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   return user;
 }
+
+/**
+ * For page chrome (header, footer) that layouts render: a failed lookup
+ * (database unreachable) shows the guest chrome instead of failing the
+ * layout, which no route error boundary could catch. The page itself still
+ * calls getCurrentUser(), so its failure lands in the segment's error.tsx.
+ * Logged once per request (cached), without SQL params.
+ */
+export const getCurrentUserOrGuest = cache(async (): Promise<SessionUser | null> => {
+  try {
+    return await getCurrentUser();
+  } catch (error) {
+    unstable_rethrow(error); // Next's own control-flow errors (dynamic usage during prerender, redirects)
+    logError("auth.session_lookup_failed", error);
+    return null;
+  }
+});
