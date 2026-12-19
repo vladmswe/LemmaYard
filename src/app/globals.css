@@ -9,6 +9,8 @@
    tests/unit/contrast.test.ts reads the :root and .dark blocks below. */
 
 @custom-variant dark (&:is(.dark *));
+/* Touch screens (DESIGN.md §15 hit targets): `coarse:hit-44`. */
+@custom-variant coarse (@media (pointer: coarse));
 
 @theme inline {
   --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
@@ -523,6 +525,27 @@
   width: 100%;
   max-width: var(--container);
   padding-inline: var(--pad);
+}
+
+/* Hit area (DESIGN.md §15): an invisible ::after centred on the control, at
+   least 44×44 px, never smaller than the control. Nothing visible or in the
+   layout moves. Use it as `coarse:hit-44` (touch only). The control must be
+   positioned (`relative`) and no ancestor may clip it (`overflow-hidden`).
+   `hit-y-44` grows the height only and keeps the control's own horizontal
+   `after:inset-x-*`: for items that sit edge to edge in a row (segmented). */
+@utility hit-44 {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc(50% - 22px));
+  }
+}
+@utility hit-y-44 {
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: min(0px, calc(50% - 22px));
+  }
 }
 
 /* ---------- Type (§7.2) ---------------------------------------------- */

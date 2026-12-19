@@ -37,11 +37,11 @@ const buttonVariantsRaw = cva(
           "bg-primary text-primary-foreground shadow-[inset_0_1px_0_rgb(255_255_255/0.18),var(--primary-glow)] hover:bg-primary-hover active:bg-primary-active",
       },
       size: {
-        sm: "h-[34px] px-3.5 text-sm",
+        sm: "h-[34px] px-3.5 text-sm coarse:hit-44",
         default: "h-11 px-5 text-[0.9375rem]",
         lg: "h-13 px-6 text-base",
-        icon: "size-10",
-        "icon-sm": "size-8 after:absolute after:-inset-1",
+        icon: "size-10 coarse:hit-44",
+        "icon-sm": "size-8 after:absolute after:-inset-1 coarse:hit-44",
       },
     },
     defaultVariants: {

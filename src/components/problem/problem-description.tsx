@@ -44,7 +44,6 @@ export function ProblemDescription({
               <li key={t.slug} className="flex">
                 <Badge
                   variant="tag"
-                  className="relative after:absolute after:-inset-x-0.5 after:-inset-y-2"
                   render={<Link href={catalogHref({ page: 1 }, { tag: t.slug })} />}
                 >
                   {formatTagLabel(t.name)}

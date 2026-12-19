@@ -74,7 +74,7 @@ export async function SiteFooter() {
           <div className="col-span-2 min-[961px]:col-span-1">
             <Link
               href="/"
-              className="relative inline-flex rounded-md text-on-night after:absolute after:-inset-y-1.5"
+              className="relative inline-flex rounded-md text-on-night after:absolute after:-inset-y-1.5 coarse:hit-44"
             >
               <Logo markClassName="text-sky" />
             </Link>
@@ -86,13 +86,15 @@ export async function SiteFooter() {
           {columns.map((col) => (
             <div key={col.title}>
               <h2 className="label-mono mb-4 text-on-night-2">{col.title}</h2>
-              {/* Below 961px each link is a 40px row (touch target). */}
+              {/* Below 961px each link is a 40px row (touch target); the rows touch, so
+                  they get no extension. From 961px on touch screens the ::after fills
+                  half of the 10px gap on each side (DESIGN.md §15), never a neighbour. */}
               <ul className="-my-2.5 grid min-[961px]:my-0 min-[961px]:gap-2.5">
                 {col.links.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="inline-flex min-h-10 min-w-10 items-center rounded-sm text-on-night underline-offset-4 transition-colors duration-120 hover:underline min-[961px]:min-h-0"
+                      className="inline-flex min-h-10 min-w-10 items-center rounded-sm coarse:relative min-[961px]:coarse:after:absolute min-[961px]:coarse:after:inset-x-0 min-[961px]:coarse:after:-inset-y-[5px] text-on-night underline-offset-4 transition-colors duration-120 hover:underline min-[961px]:min-h-0"
                     >
                       {link.label}
                     </Link>

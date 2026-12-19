@@ -29,7 +29,7 @@ export function CatalogProgress({ data }: { data: CatalogPage }) {
         </p>
         <Link
           href="/login?next=%2Fproblems"
-          className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-link underline-offset-4 hover:underline"
+          className="mt-3 inline-flex min-h-10 items-center gap-1.5 text-sm coarse:relative coarse:hit-44 font-semibold text-link underline-offset-4 hover:underline"
         >
           Log in to track progress
           <ArrowRightIcon aria-hidden data-arrow className="size-4" />
