@@ -68,7 +68,7 @@ test("an email that already has a password account is not taken over", async ({ 
   await chooseAccount(page, { sub: `sub-${id}`, email: email.toUpperCase() });
 
   await expect(page).toHaveURL(/\/login\?error=google_email_exists$/);
-  await expect(page.getByRole("alert")).toHaveText(
+  await expect(page.getByTestId("google-error")).toHaveText(
     "An account with this email already exists. Log in with your password, then use Continue with Google to link it.",
   );
   await expect(page.getByRole("button", { name: /account menu/ })).toHaveCount(0); // still signed out
@@ -108,5 +108,5 @@ test("cancelling at Google shows a friendly message", async ({ page }) => {
   await page.getByRole("link", { name: "Continue with Google" }).click();
   await chooseAccount(page, { sub: "sub-cancel", email: "cancel@example.test" }, "Cancel");
   await expect(page).toHaveURL(/\/login\?error=google_cancelled&next=%2Flearn$/);
-  await expect(page.getByRole("alert")).toHaveText("Google sign-in was cancelled.");
+  await expect(page.getByTestId("google-error")).toHaveText("Google sign-in was cancelled.");
 });
