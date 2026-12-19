@@ -86,7 +86,7 @@ export function ProofStage() {
         </div>
         <div className="ly-verdict">
           <CircleCheckIcon aria-hidden className="size-[22px] shrink-0" />
-          <span className="font-display text-2xl leading-none">Accepted</span>
+          <span className="text-xl leading-none font-semibold">Accepted</span>
           <span className="ly-verdict-meta font-mono text-[0.78125rem]">
             {TESTS} / {TESTS} passed
           </span>

@@ -315,7 +315,7 @@ export default async function Home() {
                   </span>
                   <span className="truncate">{r.name}</span>
                   <TestSquares results={r.solved} className="hidden min-[961px]:inline-flex" />
-                  <span className="text-right font-display text-[1.625rem] leading-none">{r.score}</span>
+                  <span className="text-right font-mono text-[1.375rem] leading-none font-semibold tabular-nums">{r.score}</span>
                 </div>
               ))}
             </div>
