@@ -32,8 +32,9 @@ in a locked-down Docker container.
   own progress on anyone's plan; duplicate or save other people's plans, add
   a problem from its page or the problem list, and save a finished room
   session as a plan.
-- **Learn data structures** in the guide (`/learn`): 5 published lessons
-  (complexity basics, arrays, dynamic arrays, stacks, queues and deques) with
+- **Learn data structures** in the guide (`/learn`): 7 published lessons
+  (complexity basics, arrays, dynamic arrays, linked lists, stacks, queues and
+  deques, hash tables) with
   a trace player that steps through each operation next to the Python and
   JavaScript code, prediction questions, quizzes and a glossary.
 - **Security basics:** argon2id passwords, same-origin checks, login and
@@ -741,11 +742,11 @@ Postgres user, password and database (`leetcopy` in `docker-compose.yml` and <!-
 keep working; they can be renamed together with a fresh Postgres volume.
 
 **Status.** Shipped ([PLAN.md](PLAN.md) has the milestones): problems and
-judge, editor, history and profile (M0–M6), rooms (R1–R5), the guide (5 of 15
+judge, editor, history and profile (M0–M6), rooms (R1–R5), the guide (7 of 15
 lessons published), judge-disabled mode, security hardening, design v2 (dark
 only), Playwright e2e with the real judge, and CI. Open: performance
 measurements (AC-M7-5), console-error checks in the main e2e flows, a
-production judge, guide lessons 6–15 and the post-MVP features in
+production judge, the other 8 guide lessons and the post-MVP features in
 [`docs/specs/features-f1-f5.md`](docs/specs/features-f1-f5.md).
 Design rules: [DESIGN.md](DESIGN.md); contributor and agent conventions:
 [CLAUDE.md](CLAUDE.md); all docs: [docs/README.md](docs/README.md).
