@@ -34,6 +34,12 @@ const FOREIGN_VIZ_IDS = [
   "stack.ops",
   "stack.brackets",
   "stack.monotonic",
+  "list.ops",
+  "list.reverse",
+  "list.fastslow",
+  "hash.chain",
+  "hash.resize",
+  "hash.probe",
 ];
 const OWN_VIZ_IDS = ["queue.naive", "queue.ring", "deque.ring"];
 const SERVER_TEXT = [
