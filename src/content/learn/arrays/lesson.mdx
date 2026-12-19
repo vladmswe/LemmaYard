@@ -92,7 +92,7 @@ but that ignores the order you already have.
 The smallest value of all must be the front of A or the front of B, because both are sorted.
 So keep a pointer i into A and a pointer j into B, both starting at 0. Compare A[i] with B[j],
 write the smaller into C, and advance only that pointer. Repeat. This is the
-<Term id="two-pointers">two pointers</Term> method: two indices that only ever move forward.
+<Term id="two-pointers">two pointers</Term> method: two indices that each move in one direction only, here both forward.
 
 <Viz def={twoPointersMerge} id="merge" code="arrays/merge" hint="Try: press Next, or pick 'B runs out first'." />
 
@@ -123,8 +123,9 @@ last prefix-sums step are why a query is O(1).
   element, so each call is O(n). Doing it n times costs O(n²). Append at the end and reverse once, or
   use a deque (a later lesson).
 - **Building a string with + in a loop.** Strings in Python and JavaScript are immutable arrays of characters.
-  Each concatenation can copy the whole string so far, which adds up to O(n²) for n pieces. Collect the pieces
-  in a list and join once.
+  Neither language promises that `+=` is cheap: a concatenation may copy the whole string so far, which adds up
+  to O(n²) for n pieces. Some runtimes optimise this case, but do not rely on it. Collect the pieces in a list
+  and join once: that is O(n) everywhere.
 - **Reading past the end.** Valid indices are [0, n). Python raises an error on a[n]; JavaScript quietly
   returns undefined, which hides the bug.
 
