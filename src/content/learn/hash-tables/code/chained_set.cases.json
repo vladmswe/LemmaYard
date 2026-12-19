@@ -1,0 +1,155 @@
+{
+  "kind": "class",
+  "entry": {
+    "python": "ChainedHashSet",
+    "javascript": "ChainedHashSet"
+  },
+  "methods": {
+    "add": {
+      "python": "add",
+      "javascript": "add"
+    },
+    "find": {
+      "python": "contains",
+      "javascript": "has"
+    },
+    "remove": {
+      "python": "remove",
+      "javascript": "remove"
+    },
+    "size": {
+      "python": "size",
+      "javascript": "size"
+    },
+    "capacity": {
+      "python": "capacity",
+      "javascript": "capacity"
+    },
+    "snapshot": {
+      "python": "snapshot",
+      "javascript": "snapshot"
+    }
+  },
+  "cases": [
+    {
+      "name": "default: a collision in bucket 4, a hit, a miss, a remove",
+      "ops": [
+        ["add", 12],
+        ["add", 5],
+        ["add", 20],
+        ["add", 7],
+        ["find", 20],
+        ["find", 28],
+        ["remove", 12],
+        ["find", 20],
+        ["snapshot"],
+        ["size"]
+      ],
+      "expected": [true, true, true, true, true, false, true, true, [[], [], [], [], [20], [5], [], [7]], 3]
+    },
+    {
+      "name": "adding the same key twice returns false",
+      "ops": [["add", 9], ["add", 17], ["add", 9], ["size"], ["remove", 9], ["find", 17], ["remove", 9]],
+      "expected": [true, true, false, 2, true, true, false]
+    },
+    {
+      "name": "all in one bucket: 0, 8, 16, 24, 32, 40",
+      "ops": [
+        ["add", 0],
+        ["add", 8],
+        ["add", 16],
+        ["add", 24],
+        ["add", 32],
+        ["add", 40],
+        ["find", 40],
+        ["find", 48],
+        ["capacity"],
+        ["snapshot"]
+      ],
+      "expected": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        8,
+        [[0, 8, 16, 24, 32, 40], [], [], [], [], [], [], []]
+      ]
+    },
+    {
+      "name": "six keys fit in 8 buckets, the seventh doubles to 16",
+      "ops": [
+        ["add", 17],
+        ["add", 25],
+        ["add", 4],
+        ["add", 12],
+        ["add", 30],
+        ["add", 7],
+        ["capacity"],
+        ["add", 33],
+        ["capacity"],
+        ["snapshot"],
+        ["find", 25]
+      ],
+      "expected": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        8,
+        true,
+        16,
+        [[], [17, 33], [], [], [4], [], [], [7], [], [25], [], [], [12], [], [30], []],
+        true
+      ]
+    },
+    {
+      "name": "a remove makes room, so no growth",
+      "ops": [
+        ["add", 1],
+        ["add", 2],
+        ["add", 3],
+        ["add", 4],
+        ["add", 5],
+        ["add", 6],
+        ["remove", 1],
+        ["add", 7],
+        ["capacity"],
+        ["size"]
+      ],
+      "expected": [true, true, true, true, true, true, true, true, 8, 6]
+    },
+    {
+      "name": "a new set is empty",
+      "ops": [["size"], ["capacity"], ["find", 0], ["remove", 0]],
+      "expected": [0, 8, false, false]
+    },
+    {
+      "name": "twelve keys stay in 16 buckets",
+      "ops": [
+        ["add", 0],
+        ["add", 2],
+        ["add", 4],
+        ["add", 6],
+        ["add", 8],
+        ["add", 10],
+        ["add", 12],
+        ["add", 14],
+        ["add", 16],
+        ["add", 18],
+        ["add", 20],
+        ["add", 22],
+        ["capacity"],
+        ["size"],
+        ["find", 22],
+        ["find", 23]
+      ],
+      "expected": [true, true, true, true, true, true, true, true, true, true, true, true, 16, 12, true, false]
+    }
+  ]
+}

@@ -9,12 +9,14 @@ export const meta: LessonMeta = {
   order: 7,
   prerequisites: ["arrays", "linked-lists"],
   minutes: 30,
-  status: "draft",
+  status: "published",
   practice: [
     { slug: "two-sum", why: "Look up the complement of each number in a map." },
     { slug: "contains-duplicate", why: "A set remembers what you have already seen." },
     { slug: "valid-anagram", why: "Count letters with a frequency map." },
+    { slug: "anagram-families", why: "Group words under a key that every anagram shares." },
+    { slug: "reversed-twins", why: "Count earlier words in a map and look up each word reversed." },
     { slug: "longest-substring-without-repeating-characters", why: "A sliding window with a last-seen map." },
   ],
-  updated: "2026-10-17",
+  updated: "2026-12-19",
 };
