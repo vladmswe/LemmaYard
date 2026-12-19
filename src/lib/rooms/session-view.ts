@@ -4,6 +4,7 @@
 import { TOPICS_IGNORED_NOTICE, type LeetCodeProvenance } from "@/lib/leetcode/labels";
 
 import type { SessionSnapshot } from "./events";
+import type { ProblemStatsView } from "./problem-stats";
 import { firstSolvers } from "./scoring";
 import type { DrawError, DrawNotice, Tier } from "./selection";
 import {
@@ -176,6 +177,8 @@ export type LobbySlotRatingView = {
   target?: number | null;
   /** rating − target */
   deviation?: number | null;
+  /** Host/owner only, our problems: "Solved by 58% of 31 rated attempts" (§6.8 thresholds applied). */
+  stats?: ProblemStatsView;
 };
 
 export type LobbyExpectationView = {

@@ -6,10 +6,11 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 
 import { formatTagLabel } from "@/lib/format";
+import type { RoomSchedule } from "@/lib/rooms/room-defaults";
 import type { LobbyView } from "@/lib/rooms/session-view";
 import type { RoomRole, RoomSessionEndReason, RoomSessionStatus } from "@/lib/rooms/types";
 import type { Db } from "@/server/db";
-import { problems, problemTags, tags } from "@/server/db/schema";
+import { problems, problemTags, rooms, tags } from "@/server/db/schema";
 
 import { requireRoomMember, requireSessionInRoom } from "./access";
 import { buildLobbyView } from "./draw";
@@ -20,7 +21,8 @@ import { computeSessionState, type SessionStateResponse } from "./state";
 export type SessionTag = { slug: string; name: string; count: number };
 
 export type SessionPageData = {
-  room: { id: string; name: string; role: RoomRole };
+  /** `schedule`: lobby only (the head's "Planned for … · weekly session", v2 §2.4); null otherwise. */
+  room: { id: string; name: string; role: RoomRole; schedule: RoomSchedule | null };
   session: {
     id: string;
     status: RoomSessionStatus;
@@ -77,6 +79,7 @@ export async function getSessionPageData(
 
   let lobby: LobbyView | null = null;
   let tagList: SessionTag[] = [];
+  let schedule: RoomSchedule | null = null;
   if (row.status === "lobby") {
     const canManage = canManageSession({ userId, role: access.role }, row);
     lobby = await db.transaction(async (tx) => {
@@ -86,10 +89,14 @@ export async function getSessionPageData(
       return buildLobbyView(tx, fresh, canManage);
     });
     tagList = await listSessionTags(db);
+    if (lobby) {
+      const [r] = await db.select({ schedule: rooms.schedule }).from(rooms).where(eq(rooms.id, roomId)).limit(1);
+      schedule = r?.schedule ?? null;
+    }
   }
 
   return {
-    room: { id: access.roomId, name: access.roomName, role: access.role },
+    room: { id: access.roomId, name: access.roomName, role: access.role, schedule },
     session: {
       id: row.id,
       status: state.status,

@@ -2,6 +2,7 @@
 // §12): mode and challenge copy, the problem cards' rating lines, the
 // expectation panel and the "How are problems picked by rating?"
 // explainer. Pure; the lobby components only render these strings.
+import { problemStatsText } from "./problem-stats";
 import { RATING_CHALLENGE_TARGETS, solveProbability } from "./rating";
 import { CHALLENGE_TARGETS } from "./selection";
 import type { LobbyExpectationView, LobbySlotRatingView, LobbyView } from "./session-view";
@@ -55,6 +56,8 @@ export type SlotRatingLines = {
   rating?: string;
   /** Host only: "target 1507 (−7)"; pinned: "pinned, no target" */
   target?: string;
+  /** Host only: "Solved by 58% of 31 rated attempts · Avg rating of solvers 1560" (§6.8). */
+  stats?: string;
 };
 
 export function slotRatingLines(r: LobbySlotRatingView | undefined): SlotRatingLines | null {
@@ -66,6 +69,7 @@ export function slotRatingLines(r: LobbySlotRatingView | undefined): SlotRatingL
     out.target =
       r.target === null ? "pinned, no target" : `target ${r.target} (${signed(r.deviation ?? (r.rating ?? r.target) - r.target)})`;
   }
+  if (r.stats) out.stats = problemStatsText(r.stats);
   return out;
 }
 
@@ -124,6 +128,15 @@ export function expectationCopy(e: LobbyExpectationView, problemCount: number, c
 export function memberRatingLabel(r: { rating: number | null; provisional: boolean } | null | undefined): string | null {
   if (!r || r.rating === null) return null;
   return ratingLabel(r.rating, r.provisional);
+}
+
+/**
+ * The last rating change next to a rating (v2 §2.4, §13: always a sign and a
+ * number, never color alone): "+14" / "−9"; null when there is none or it was 0.
+ */
+export function ratingChange(delta: number | null | undefined): { text: string; positive: boolean } | null {
+  if (delta === null || delta === undefined || delta === 0) return null;
+  return { text: signed(delta), positive: delta > 0 };
 }
 
 export type RatingExplainer = {

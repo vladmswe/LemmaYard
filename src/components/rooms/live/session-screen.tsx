@@ -63,6 +63,8 @@ import type { SessionPageData } from "@/server/rooms/session-page";
 import { MatrixLegend, ScoreMatrix, YouChips } from "../matrix/score-matrix";
 import { ActivityFeed } from "./activity-feed";
 import { Countdown } from "./countdown";
+import { scheduledPlannedText } from "@/lib/rooms/schedule";
+
 import { CLOCK, DAY, DAY_CLOCK, formatLocal, LocalTime, useIsClient } from "./local-time";
 import { NewSessionButton } from "./new-session-button";
 import { NotificationSettings, NotificationSwitches } from "./notification-settings";
@@ -255,7 +257,12 @@ export function SessionScreen({ data, judgeEnabled }: { data: SessionPageData; j
               </>
             )}
           </h1>
-          <HeadMeta data={data} status={status} participants={snapshot?.participants.length ?? 0} />
+          <HeadMeta
+            data={data}
+            status={status}
+            participants={snapshot?.participants.length ?? 0}
+            plannedFor={lobby ? lobby.plannedFor : data.session.plannedFor}
+          />
         </div>
         <div className="flex flex-col items-start gap-4 lg:items-end">
           {isLive && (
@@ -389,10 +396,13 @@ function HeadMeta({
   data,
   status,
   participants,
+  plannedFor,
 }: {
   data: SessionPageData;
   status: SessionPageData["session"]["status"];
   participants: number;
+  /** The lobby's current planned time (the host may change it in the lobby). */
+  plannedFor: string | null;
 }) {
   const client = useIsClient();
   const s = data.session;
@@ -406,7 +416,13 @@ function HeadMeta({
     const started = s.startedAt ? ` · started ${formatLocal(s.startedAt, CLOCK, client)}` : "";
     text = `${formatLocal(s.startedAt ?? s.createdAt, DAY, client)} · ${count} · ${s.durationMin} min · ${people}${started}`;
   } else if (status === "lobby") {
-    const planned = s.plannedFor ? ` · Planned for ${formatLocal(s.plannedFor, DAY_CLOCK, client)}` : "";
+    // From the weekly schedule: in the schedule's zone, like the Next-session card (v2 §2.4).
+    const scheduled = scheduledPlannedText(data.room.schedule, plannedFor);
+    const planned = scheduled
+      ? ` · ${scheduled}`
+      : plannedFor
+        ? ` · Planned for ${formatLocal(plannedFor, DAY_CLOCK, client)}`
+        : "";
     text = `Lobby · ${data.room.name}${planned}`;
   } else {
     text = data.room.name;
@@ -414,6 +430,7 @@ function HeadMeta({
   return (
     <p
       className={cn("mt-4 text-[1.0625rem]", status === "live" ? "text-on-night-2" : "text-muted-foreground")}
+      data-testid="session-head-meta"
       suppressHydrationWarning
     >
       {text}

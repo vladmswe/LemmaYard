@@ -198,6 +198,11 @@ export function SlotList({
                     </span>
                   </p>
                 )}
+                {r?.stats && (
+                  <p className="text-sm text-muted-foreground" data-testid={`slot-stats-${pos}`}>
+                    {r.stats}
+                  </p>
+                )}
                 {canManage && note && <p className="text-sm text-muted-foreground">{note}</p>}
               </div>
               {canManage && (

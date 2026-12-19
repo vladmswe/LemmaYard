@@ -176,7 +176,9 @@ has one rating per room (`room_members.rating`, Elo-style, pure core in
 `src/lib/rooms/rating.ts`); new sessions pick problems by rating by default
 (or by difficulty, or by hand) from the room's default preset. A rated
 session updates the room's ratings once, when it is finished and nothing is
-still being judged (`src/server/rooms/ratings.ts`).
+still being judged (`src/server/rooms/ratings.ts`). Hosts see each drawn problem's stats
+("Solved by 58% of 31 rated attempts", only from 10 rated attempts by 3 people, rounded), and ratings show
+their last change ("1540 +14").
 A session can also include LeetCode problems
 ([`docs/specs/rooms-external-problems.md`](docs/specs/rooms-external-problems.md)): links from the room's
 LeetCode list (Settings) that participants mark solved themselves. They score like solves, are marked
