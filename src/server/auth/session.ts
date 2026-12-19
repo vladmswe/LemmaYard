@@ -50,10 +50,11 @@ export async function requireUser(nextPath: string): Promise<SessionUser> {
 }
 
 /**
- * For page chrome (header, footer) that layouts render: a failed lookup
- * (database unreachable) shows the guest chrome instead of failing the
- * layout, which no route error boundary could catch. The page itself still
- * calls getCurrentUser(), so its failure lands in the segment's error.tsx.
+ * For page chrome (header, footer) that layouts render, and the landing page
+ * that is built to degrade: a failed lookup (database unreachable) shows the
+ * guest view instead of failing the layout, which no route error boundary
+ * could catch. Other pages still call getCurrentUser(), so their failure
+ * lands in the segment's error.tsx.
  * Logged once per request (cached), without SQL params.
  */
 export const getCurrentUserOrGuest = cache(async (): Promise<SessionUser | null> => {
