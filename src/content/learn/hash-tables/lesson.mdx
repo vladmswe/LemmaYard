@@ -164,7 +164,8 @@ A plain JavaScript object also maps keys to values, but it turns every key into 
 `Set` compare keys with SameValueZero: `NaN` matches `NaN`, and `0` matches `-0`.
 
 CPython's `dict` and `set` use open addressing, with a probe order that mixes in more bits of the hash than
-plain linear probing, and they grow when about two thirds of the slots are used. Here is the chained set
+plain linear probing. A `dict` grows when about two thirds of its slots are used, a `set` a little
+earlier. Here is the chained set
 from the first and third players:
 
 <CodeTabs code="hash-tables/chained_set" />
