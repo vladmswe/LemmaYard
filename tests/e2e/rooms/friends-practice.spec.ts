@@ -127,6 +127,15 @@ test("friends: quick session (90 min · Medium) → friend solves → owner sees
 
   // Quick session: two clicks with the defaults; here 90 min (default) and Medium.
   await po.goto(roomPath);
+  if (SCREENS) {
+    for (const width of [1440, 390]) {
+      await po.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+      await po.getByTestId("quick-session").scrollIntoViewIfNeeded();
+      await po.waitForTimeout(400);
+      await shot(po, "room-quick-row");
+    }
+    await po.setViewportSize({ width: 1440, height: 900 });
+  }
   await po.getByTestId("quick-session").click();
   const dialog = po.getByRole("dialog", { name: "Quick session" });
   await expect(dialog.getByRole("group", { name: "Duration" }).getByRole("button", { name: "1 h 30 min" })).toHaveAttribute("aria-pressed", "true");
@@ -150,7 +159,8 @@ test("friends: quick session (90 min · Medium) → friend solves → owner sees
   await po.getByTestId("start-session").click();
   await po.getByTestId("confirm-start").click();
   await expect(po.getByTestId("scoreboard")).toBeVisible({ timeout: 10_000 });
-  await expect(pf.getByTestId("scoreboard")).toBeVisible({ timeout: 10_000 });
+  // The lobby polls every 5 s and then re-renders the page as live: allow a loaded machine two polls and a render.
+  await expect(pf.getByTestId("scoreboard")).toBeVisible({ timeout: 20_000 });
 
   // A phone of the owner watches too (the toast sits at the top there).
   const pm = await owner.newPage();
@@ -194,6 +204,7 @@ test("friends: quick session (90 min · Medium) → friend solves → owner sees
   await shot(po, "solve-toast");
   await expect(pm.getByTestId("session-announcer")).toHaveText(sentence, { timeout: 10_000 });
   await expect(pm.locator("[data-sonner-toast]").filter({ hasText: `${friendName} solved Problem 1` })).toBeVisible();
+  await pm.waitForTimeout(800); // the toast's enter animation
   await shot(pm, "solve-toast");
   await expect(po.getByTestId("activity-feed")).toContainText(`${friendName} solved Problem 1`);
   await expect(po.getByTestId("activity-feed")).toHaveAttribute("aria-live", "off");
