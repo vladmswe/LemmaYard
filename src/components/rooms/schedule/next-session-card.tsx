@@ -4,7 +4,8 @@
 // 18:00", "in 2 days · Europe/Kyiv · preset “Saturday”: 90 min · …", Open
 // lobby (preset + planned_for), Edit schedule (owner), Add to calendar
 // (.ics). Without one: "No session open" with a preset choice and a link to
-// set a schedule (owner) or a hint for members. Nothing starts by itself.
+// set a schedule (owner) or a hint for members. Both offer a Quick session
+// (rooms-v2 §21: duration + difficulty → 4 random problems). Nothing starts by itself.
 import { CalendarClockIcon, CalendarPlusIcon, PencilIcon } from "lucide-react";
 import Link from "next/link";
 import { cn } from "cn";
@@ -17,6 +18,7 @@ import type { NextSessionPlan } from "@/server/rooms/schedule";
 
 import { OpenLobbyButton } from "./open-lobby-button";
 import { PresetSessionPicker } from "./preset-session-picker";
+import { QuickSessionDialog } from "./quick-session-dialog";
 
 export function NextSessionCard({
   roomId,
@@ -52,6 +54,12 @@ export function NextSessionCard({
           </div>
         </div>
         <PresetSessionPicker roomId={roomId} presets={presets} defaultPresetId={defaultPresetId} />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-4">
+          <QuickSessionDialog roomId={roomId} />
+          <p className="min-w-0 flex-1 basis-48 text-sm text-muted-foreground">
+            Or pick a length and a difficulty and get 4 random problems.
+          </p>
+        </div>
         <p className="border-t pt-4 text-sm text-muted-foreground" data-testid="no-schedule">
           No weekly schedule yet.{" "}
           {isOwner ? (
@@ -93,6 +101,7 @@ export function NextSessionCard({
         <OpenLobbyButton roomId={roomId} presetId={preset.id} plannedFor={plan.at} testId="open-scheduled-lobby" icon={false}>
           Open the lobby now
         </OpenLobbyButton>
+        <QuickSessionDialog roomId={roomId} variant="night" />
         {isOwner && (
           <Link href={`/rooms/${roomId}?tab=settings#schedule`} className={buttonVariants({ variant: "night" })}>
             <PencilIcon aria-hidden />

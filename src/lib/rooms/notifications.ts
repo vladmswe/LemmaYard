@@ -109,6 +109,24 @@ export function batchNotices(notices: readonly Notice[], scoreboardHref: string)
   ];
 }
 
+/**
+ * The session screen's polite live region (rooms-v2 §21): one short sentence
+ * per new event, "alex solved Problem 2 (12:34)" for a solve; other events use
+ * their Activity line. Own solves and history are never announced (the caller
+ * filters history; `viewerId` drops the viewer's own solves).
+ */
+export function announcementText(event: RoomEvent, viewerId: string | null, startedAt: string | null): string | null {
+  if (event.type === "problem_solved") {
+    if (event.actor.userId === viewerId) return null;
+    const p = event.payload;
+    const verb = p.selfReported ? "marked" : "solved";
+    const tail = p.selfReported ? " solved" : "";
+    return `${event.actor.username} ${verb} ${problemLabel(p.position)}${tail} (${formatScoreTime(p.solveSeconds)})`;
+  }
+  if (event.type === "participant_joined" && event.actor.userId === viewerId) return null;
+  return feedLine(event, { titles: new Map() }, startedAt)?.text ?? null;
+}
+
 /** v2 §9.2 toast and feed copy: "bob's attempt on Problem 2 was not accepted". */
 export function attemptFailedText(username: string, position: number): string {
   return `${username}'s attempt on ${problemLabel(position)} was not accepted`;
