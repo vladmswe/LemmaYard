@@ -130,8 +130,8 @@ The pushes and pops in the last player are why the next-greater scan is linear.
   everything else as a closer breaks on the first letter or space. Only `)`, `]` and `}` are closers; skip
   the rest.
 - **Recursion that goes too deep.** Each call adds a frame to the call stack. CPython stops at a recursion
-  limit of about 1,000 frames by default, and JavaScript engines throw a "Maximum call stack size exceeded"
-  error. For very deep work, keep your own stack in a list and loop.
+  limit of about 1,000 frames by default, and V8 (Chrome, Node) throws
+  `RangeError: Maximum call stack size exceeded`. For very deep work, keep your own stack in a list and loop.
 - **Using the wrong end of a list.** `pop(0)` or `shift()` take from the front and shift every value. A stack
   only needs the end, where both operations are cheap.
 

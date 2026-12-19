@@ -9,7 +9,7 @@ export const quizzes: readonly QuizData[] = [
         kind: "single",
         prompt: "Linear search runs on an array of 32 numbers, and the target is not in it. How many comparisons does it make?",
         choices: [
-          { id: "c5", label: "5", feedback: "That is about log₂ 32, the count for binary search, not for a scan." },
+          { id: "c5", label: "5", feedback: "That is log₂ 32, the number of halvings binary search needs to narrow 32 cells to one. A scan never halves." },
           { id: "c16", label: "16", feedback: "Half the array is the average when the target is present. Here it is missing." },
           { id: "c32", label: "32", feedback: "Right: a missing target means every cell is compared once." },
         ],
