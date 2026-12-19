@@ -96,3 +96,11 @@ test("landing: every control shows a focus ring", async ({ page }) => {
     expect(outline!.width).toBeGreaterThanOrEqual(2);
   }
 });
+
+test("the header blurs what scrolls under it (DESIGN §11.4, §13.12)", async ({ page }) => {
+  await page.goto("/");
+  // The standard property must survive the CSS build: Chrome ignores the
+  // -webkit- copy, so a missing standard declaration means no blur at all.
+  const filter = await page.locator(".site-header").first().evaluate((el) => getComputedStyle(el).backdropFilter);
+  expect(filter).toContain("blur(14px)");
+});

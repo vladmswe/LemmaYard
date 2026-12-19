@@ -1274,7 +1274,10 @@
 
 /* ---------- Header (§12) ---------------------------------------------- */
 @layer components {
-  /* Translucent paper with blur; only the header uses backdrop-filter. */
+  /* Translucent paper with blur; only the header uses backdrop-filter.
+     Write only the standard property: Lightning CSS adds the -webkit- prefix
+     itself, and when the prefixed copy follows the standard one it drops the
+     standard one, which left Chrome and Firefox with no blur at all. */
   .site-header {
     view-transition-name: site-header;
     background: var(--background);
@@ -1283,7 +1286,6 @@
     .site-header {
       background: color-mix(in srgb, var(--background) 82%, transparent);
       backdrop-filter: saturate(1.4) blur(14px);
-      -webkit-backdrop-filter: saturate(1.4) blur(14px);
     }
   }
 }
