@@ -20,6 +20,7 @@ import {
   startingRating,
   type SessionRatingUpdate,
 } from "@/lib/rooms/rating";
+import type { ProblemStatsRaw } from "@/lib/rooms/problem-stats";
 import type { RatingSource } from "@/lib/rooms/types";
 import type { Db } from "@/server/db";
 import {
@@ -450,4 +451,56 @@ export async function loadSessionRatings(db: Executor, sessionId: string): Promi
       after: p.before !== null && p.delta !== null ? p.before + p.delta : null,
     })),
   };
+}
+
+/**
+ * Problem stats (§6.8, §2.3 slot cards): per problem, the rated pairs over
+ * every session on LemmaYard whose ratings were applied. A pair is an active
+ * participant (at least one judged attempt, the rating rule) × the problem;
+ * solved = accepted in the session. One grouped query (index
+ * `room_session_problems_problem_idx`). Thresholds and rounding are applied by
+ * `problemStatsView` before anything leaves the server.
+ */
+export async function loadProblemStats(
+  tx: Pick<Tx, "execute">,
+  problemIds: readonly string[],
+): Promise<Map<string, ProblemStatsRaw>> {
+  const out = new Map<string, ProblemStatsRaw>();
+  const ids = [...new Set(problemIds)];
+  if (ids.length === 0) return out;
+  const { rows } = await tx.execute<{
+    problem_id: string;
+    pairs: number;
+    solved: number;
+    people: number;
+    avg_solver: string | number | null;
+  }>(sql`
+    SELECT sp.problem_id,
+      count(*)::int AS pairs,
+      count(*) FILTER (WHERE r.first_accepted_at IS NOT NULL AND r.attempts > 0)::int AS solved,
+      count(DISTINCT p.user_id)::int AS people,
+      avg(p.rating_at_start) FILTER (WHERE r.first_accepted_at IS NOT NULL AND r.attempts > 0) AS avg_solver
+    FROM room_session_problems sp
+    JOIN room_sessions s ON s.id = sp.session_id AND s.rated_at IS NOT NULL
+    JOIN room_session_participants p ON p.session_id = sp.session_id AND p.rating_at_start IS NOT NULL
+    LEFT JOIN room_session_results r ON r.session_id = sp.session_id AND r.user_id = p.user_id AND r.position = sp.position
+    WHERE sp.problem_id IN (${sql.join(
+      ids.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    )})
+      AND EXISTS (SELECT 1 FROM room_session_results ra
+        JOIN room_session_problems spa ON spa.session_id = ra.session_id AND spa.position = ra.position
+          AND spa.problem_id IS NOT NULL
+        WHERE ra.session_id = p.session_id AND ra.user_id = p.user_id AND ra.attempts > 0)
+    GROUP BY sp.problem_id
+  `);
+  for (const r of rows) {
+    out.set(r.problem_id, {
+      pairs: Number(r.pairs),
+      solved: Number(r.solved),
+      people: Number(r.people),
+      avgSolverRating: r.avg_solver === null ? null : Number(r.avg_solver),
+    });
+  }
+  return out;
 }

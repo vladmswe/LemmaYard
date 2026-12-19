@@ -14,6 +14,7 @@ import {
   type RatedCandidate,
   type RatedSlot,
 } from "@/lib/rooms/rating";
+import { problemStatsView } from "@/lib/rooms/problem-stats";
 import type { Rng } from "@/lib/rooms/rng";
 import {
   calibrationFromCounts,
@@ -61,7 +62,7 @@ import { getLeetCodeCatalog, slotProvenance } from "@/server/leetcode/catalog";
 import type { RoomSessionRow } from "./access";
 import { isAutoSlot, planLeetCode, withAutoSlugs, writeLeetCodePlan, type LeetCodePlan } from "./leetcode";
 import type { Tx } from "./queries";
-import { ensureMemberRatings, problemRatingSql } from "./ratings";
+import { ensureMemberRatings, loadProblemStats, problemRatingSql } from "./ratings";
 
 export type CatalogProblem = RatedCandidate & { slug: string; title: string; tags: string[] };
 
@@ -653,6 +654,8 @@ export async function buildLobbyView(
     available: mixOf(ctx.pool.filter((p) => !pinnedIds.has(p.id))),
     pinned: mixOf(slots.filter((s) => s.pinned)),
   });
+  // v2 §2.3: the stats line of each drawn problem (rating mode, host/owner only).
+  const stats = rating ? await loadProblemStats(tx, slots.map((s) => s.problemId)) : null;
   const internalViews: LobbySlotView[] = slots.map((s, i) => {
       const c = info.get(s.problemId);
       const r = rating?.slotRatings.get(s.position);
@@ -672,6 +675,7 @@ export async function buildLobbyView(
                 rating: r.rating,
                 target: r.target,
                 deviation: r.target === null ? null : r.rating - r.target,
+                ...(stats ? { stats: problemStatsView(stats.get(s.problemId)) } : {}),
               },
             }
           : {}),
