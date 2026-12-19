@@ -9,7 +9,7 @@ export const meta: LessonMeta = {
   order: 4,
   prerequisites: ["arrays"],
   minutes: 25,
-  status: "draft",
+  status: "published",
   practice: [],
-  updated: "2026-10-17",
+  updated: "2026-12-19",
 };

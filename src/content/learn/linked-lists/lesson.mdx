@@ -1,14 +1,195 @@
-This lesson is being written.
+import { listFastSlow, listOps, listReverse } from "@/components/guide/viz/list/defs";
 
-{/* Required h2 headings, in this order (PLAN-GUIDE 1.3):
 ## Why it exists
+
+You keep a playlist of 10,000 songs in an array, and you want to slip a new song in right after the one
+that is playing, near the front. An array cannot open a gap for free: every song behind that spot has to
+shift one slot to the right first. That is up to n moves for a single insert.
+
+A <Term id="linked-list">linked list</Term> stores the same sequence without that cost. Each value lives
+in its own small object, and each object knows where the next one is. To insert, you change two pointers
+next to the spot. Nothing else moves, however long the list is.
+
+The price is access. An array finds index 5,000 with one multiplication. A linked list has no index to
+jump to: you start at the front and follow pointers until you arrive. So the reason to exist is narrow but
+real. Once you hold the right node, insert and delete are O(1), whatever the length.
+
+Linked lists sit inside many other structures. A stack or a queue can be built on one. Hash tables use
+short lists to hold keys that land in the same bucket. An LRU cache keeps its entries in a doubly linked
+list so it can move any entry to the front in O(1).
+
 ## Mental model
-<operation sections>
+
+Picture a treasure hunt. Each card shows a prize and says where the next card is hidden. You hold only the
+first card. To reach the tenth prize you must read nine cards in order. Slipping in a new card is easy,
+though: rewrite one card's hint to point at it, and give the new card the old hint.
+
+In code, each card is a <Term id="list-node">node</Term> with two fields: `value`, the data, and `next`, a
+reference to the following node. The last node's `next` is null: the end of the list. A variable called
+the <Term id="list-head">head</Term> points at the first node, and the list is everything you can reach
+from it.
+
+The nodes are separate objects, so they can sit anywhere in memory. The order of the list lives only in the
+`next` pointers. That is the whole trick, and every operation below is a question of which pointers to
+change, and in which order.
+
+Inserting at the front is a special case: there is no node before the head, so the head variable itself
+must change. Code that forgets this breaks on the first insert into an empty list. The classic fix is a
+<Term id="sentinel">sentinel</Term>: an extra node in front of the first real node that holds no value
+and is never removed. Now every real node, including the first, has a node before it, and one code path
+handles the head, the middle and the end.
+
+## Insert and delete
+
+The player runs four operations on the list 3 → 9 → 7, kept behind a sentinel drawn as S. Watch the
+`prev` tag. Every operation first walks `prev` to the node just before the spot it needs.
+
+<Viz def={listOps} id="list-ops" code="linked-lists/linked_list" hint="Try: press Next, or pick the 'Insert and delete at the head' preset." />
+
+To insert at index i, start `prev` at the sentinel and follow `next` i times. Then create the node and make
+two writes. When the new node is ready, the player asks which write comes first. Think about what each
+write overwrites before you answer.
+
+The order is fixed. First `node.next = prev.next`: the new node now points at the rest of the list. Then
+`prev.next = node`: the list now reaches the new node. Do it the other way around and `prev.next` no
+longer points at the rest of the list, so those nodes are lost.
+
+Delete is one write. Walk `prev` until `prev.next` holds the value, then set
+`prev.next = prev.next.next`. The node is skipped, and nothing points at it any more. In Python and
+JavaScript the garbage collector frees it later; in C you would free it yourself.
+
+Notice the walk stops one node early. You cannot unlink a node you are standing on, because a singly
+linked node does not know who points at it. That is why the code compares `prev.next.value`, not
+`prev.value`. In the second operation the value 3 is the first node, so `prev` is the sentinel, and the
+same code runs with no special case. That is the sentinel's job.
+
+## Reversing a list
+
+Reversal is the classic linked-list exercise, and a good test of pointer care. You walk the list once and
+turn every `next` around. Three pointers do it:
+
+1. `prev`, the part already reversed, starts at null.
+2. `curr`, the node being turned, starts at the head.
+3. `next`, a saved copy of `curr.next`, so the rest of the list is not lost.
+
+Each round saves `next`, flips `curr.next` to `prev`, then moves `prev` and `curr` one node on. When `curr`
+becomes null, `prev` is the old tail, which is the new head.
+
+<Viz def={listReverse} id="list-reverse" code="linked-lists/reverse" hint="Try: press Next, or pick the 'Two nodes' preset." />
+
+The nodes never move in the figure; only their arrows turn. At the second flip the player asks where the
+node will point, and at the end it asks what the function returns.
+
+Each node is visited once and gets one pointer write, so reversal is O(n) time. It uses O(1) extra space:
+three variables, no matter how long the list is. A recursive version is shorter to write but keeps one call
+frame per node on the call stack, which is O(n) space and can overflow on long lists.
+
+## Fast and slow pointers
+
+Two questions come up often. Where is the middle of the list? Does the list loop back on itself? A list
+whose last node points at an earlier node has a <Term id="list-cycle">cycle</Term>. A plain walk would then
+never reach null and never stop.
+
+<Term id="fast-slow-pointers">Fast and slow pointers</Term> answer both questions in one pass. Both start
+at the head. Each round `slow` moves one node and `fast` moves two:
+
+- If `fast` reaches null, or a node whose `next` is null, the list ends: there is no cycle. `fast` has
+  covered twice the distance, so `slow` is at the middle.
+- If there is a cycle, both pointers end up circling it. Inside the loop `fast` gains one node per round,
+  so the gap shrinks by one each time and it lands on `slow`. When they meet, there is a cycle.
+
+<Viz def={listFastSlow} id="fast-slow" code="linked-lists/fast_slow" hint="Try: press Next, or pick 'No cycle, 5 nodes'." />
+
+In the default list the last node points back at index 2. The player asks where `fast` lands when its jump
+passes the end, and then whether it lands on `slow`. Follow the arrows, not the left-to-right order of the
+boxes.
+
+Fast and slow pointers run in O(n) time with O(1) extra space. The obvious alternative, a set of visited
+nodes, also finds a cycle in O(n) time but needs O(n) memory.
+
 ## Cost
+
+<ComplexityTable id="list-ops" />
+
+The pointer-writes counter of the first player grows by two per insert and one per delete, whatever the
+length. The nodes-visited counter is what grows with the list: it counts the walk.
+
 ## Pitfalls
+
+<Callout kind="pitfall" title="Losing the rest of the list">
+  Write `node.next = prev.next` before `prev.next = node`. In reversal, save `curr.next` before you flip
+  it. Once the only pointer to a node is overwritten, the node and everything after it are gone.
+</Callout>
+
+- **Forgetting the head.** Without a sentinel, inserting at index 0 or deleting the first node must update
+  the head variable itself. Use a sentinel, or test the empty list and the first node every time.
+- **Walking one node too far.** To delete or insert you need the node before the spot. Stop when
+  `prev.next` is the target, not when the current node is.
+- **Following null.** Reading `node.next` when `node` is null raises `AttributeError` in Python and a
+  `TypeError` in JavaScript. Check the loop condition: fast and slow pointers need `fast` and `fast.next`.
+- **Looping forever.** A walk that waits for null never ends on a list with a cycle. If the input can
+  loop, use fast and slow pointers or a set of visited nodes.
+- **Expecting array speed.** Reaching index i costs i steps, and nodes scattered in memory are slower to
+  visit than the cells of one array. A loop that calls `get(i)` for every i is O(n²).
+
 ## In your language
+
+Neither Python nor JavaScript has a built-in singly linked list. A small class is all you need:
+
+```python
+class Node:
+    def __init__(self, value, next=None):
+        self.value = value
+        self.next = next
+
+head = Node(3, Node(9, Node(7)))   # 3 -> 9 -> 7 -> None
+head = Node(1, head)               # insert at the front: O(1)
+```
+
+```javascript
+class Node {
+  constructor(value, next = null) {
+    this.value = value;
+    this.next = next;
+  }
+}
+
+let head = new Node(3, new Node(9, new Node(7))); // 3 -> 9 -> 7 -> null
+head = new Node(1, head);                          // insert at the front: O(1)
+```
+
+Python's `collections.deque` is built from linked blocks of values. It gives O(1) appends and pops at both
+ends, but indexing into its middle is O(n). Java's `LinkedList` is a doubly linked list. Here is the
+sentinel list the first player highlights:
+
+<CodeTabs code="linked-lists/linked_list" />
+
+A <Term id="doubly-linked-list">doubly linked list</Term> also stores `prev` in every node. It costs one
+more pointer per node and twice the writes, but it can delete a node you are standing on and walk
+backwards.
+
 ## When to use it
+
+Use a linked list when you insert and delete at positions you already hold, and rarely need the i-th
+element. Typical cases are queues and stacks without a resize step, splicing whole chains in O(1), the
+chains inside a hash table, and an LRU cache, which pairs a doubly linked list with a hash map.
+
+Prefer an array or a dynamic array when you index by position, scan in order a lot, or sort. Arrays keep
+their values next to each other in memory, which processors read much faster than scattered nodes. In
+practice a dynamic array wins most everyday jobs; a linked list wins when middle inserts and deletes on
+held nodes dominate.
+
 ## Check yourself
+
+<Quiz id="linked-lists-check" />
+
 ## Practice
+
+<PracticeLinks />
+
 ## Recap
-*/}
+
+- A linked list is a chain of nodes, each a value and a next pointer; reaching index i takes i steps, O(n) in the worst case.
+- Insert after a node you hold is two writes in a fixed order (node.next first, then prev.next) and delete is one: O(1), and a sentinel removes the head special case.
+- Reversal flips every pointer in one pass with prev, curr and a saved next: O(n) time, O(1) extra space.
+- Fast and slow pointers find the middle, or detect a cycle when they meet, in O(n) time and O(1) space.
