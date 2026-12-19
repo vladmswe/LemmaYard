@@ -32,8 +32,8 @@ export function ProblemDescription({
   const status = problem.status === "solved" || problem.status === "attempted" ? problem.status : null;
 
   return (
-    <article className="px-4 pt-5 pb-10 md:px-7 md:pt-6">
-      <h1 className="font-display text-[2.125rem]/[1.05] tracking-[-0.005em] text-balance md:text-[2.5rem]">
+    <article className="px-4 pt-5 pb-10 min-[961px]:px-7 min-[961px]:pt-6">
+      <h1 className="font-display text-[2.125rem]/[1.05] tracking-[-0.005em] text-balance min-[961px]:text-[2.5rem]">
         <span className="tabular-nums">{problem.number}.</span> {problem.title}
       </h1>
       <div className="mt-3.5 flex flex-wrap items-center gap-2">

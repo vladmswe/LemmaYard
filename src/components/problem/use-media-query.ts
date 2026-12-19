@@ -22,5 +22,8 @@ export function useMediaQuery(query: string): boolean | null {
   );
 }
 
-/** The `md` breakpoint (DESIGN.md §6.4): split panes at >= 768px, tabs below. */
-export const DESKTOP_QUERY = "(min-width: 768px)";
+/**
+ * The workspace breakpoint (DESIGN.md §8): split panes from 961px, tabs and the
+ * fixed Run/Submit bar up to 960px. Same edge as Tailwind's `min-[961px]:`.
+ */
+export const DESKTOP_QUERY = "(min-width: 961px)";

@@ -34,7 +34,7 @@ export type ConsoleTestcaseProps = {
  */
 export function pillClasses(selected: boolean, tone: "fail" | null = null) {
   return cn(
-    "inline-flex h-8 items-center gap-2 rounded-[8px] border bg-card px-3 font-mono text-[0.8125rem] font-medium transition-[color,border-color,box-shadow] duration-120 max-md:h-10",
+    "inline-flex h-10 items-center gap-2 rounded-[8px] border bg-card px-3 font-mono text-[0.8125rem] font-medium transition-[color,border-color,box-shadow] duration-120 min-[961px]:h-8",
     selected
       ? tone === "fail"
         ? "border-verdict-wrong text-foreground shadow-[0_0_0_3px_var(--verdict-wrong-bg)]"
@@ -45,7 +45,7 @@ export function pillClasses(selected: boolean, tone: "fail" | null = null) {
 
 /** Mono value block (IO style): sunken, hairline, radius 8. */
 export const valueBlockClasses =
-  "rounded-[8px] border bg-surface-sunken px-3 py-2 font-mono text-[0.8125rem]/[1.6] whitespace-pre-wrap break-all text-foreground md:text-sm/[1.6]";
+  "rounded-[8px] border bg-surface-sunken px-3 py-2 font-mono text-[0.8125rem]/[1.6] whitespace-pre-wrap break-all text-foreground min-[961px]:text-sm/[1.6]";
 
 /** Mono uppercase label above an IO block ("INPUT", "EXPECTED"). */
 export const ioLabelClasses = "label-mono text-muted-foreground";

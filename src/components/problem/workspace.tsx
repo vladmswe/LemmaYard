@@ -25,10 +25,10 @@ import { DESKTOP_QUERY, useMediaQuery } from "./use-media-query";
  * - `mobileTab` / `onMobileTabChange`: optional control of the mobile tab
  *   (Run/Submit in the action bar switch to "console"). Uncontrolled otherwise.
  *
- * >= 768px: an 8px sunken canvas with three 14px-radius panes and 8px
+ * >= 961px (DESIGN.md §8): an 8px sunken canvas with three 14px-radius panes and 8px
  * resizers: description 44% (30–65%) | editor 58% (min 25%) over console
  * 42% (min 20%, collapsible); sizes persist in localStorage.
- * < 768px: tabs Problem | Code | Console under the header (44px), each
+ * <= 960px (phones and tablets): tabs Problem | Code | Console under the header (44px), each
  * filling the screen. The layout is chosen on the client, so each slot
  * mounts once; during SSR/hydration a static fallback shows the description.
  */
@@ -191,32 +191,35 @@ function MobileWorkspace({
   );
 }
 
-/** SSR / hydration: the description in a pane, editor + console as skeletons on md+. */
+/**
+ * SSR / hydration: the description in a pane, editor + console as skeletons
+ * from 961px. CSS-only, so it matches the client layout DESKTOP_QUERY picks.
+ */
 function WorkspaceFallback({ description, hasDiscussion }: { description: ReactNode; hasDiscussion: boolean }) {
   return (
-    <div className="flex h-full min-h-0 flex-col md:flex-row md:gap-2 md:p-2">
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card md:flex-none md:basis-[calc(44%-4px)] md:rounded-lg md:border md:shadow-sm">
-        <div className="flex h-11 shrink-0 items-stretch border-b px-2 md:h-[42px]" aria-hidden>
-          <span className="inline-flex items-center gap-1.5 px-3.5 text-sm font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)] max-md:flex-1 max-md:justify-center">
-            <span className="max-md:hidden">Description</span>
-            <span className="md:hidden">Problem</span>
+    <div className="flex h-full min-h-0 flex-col min-[961px]:flex-row min-[961px]:gap-2 min-[961px]:p-2">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-card min-[961px]:flex-none min-[961px]:basis-[calc(44%-4px)] min-[961px]:rounded-lg min-[961px]:border min-[961px]:shadow-sm">
+        <div className="flex h-11 shrink-0 items-stretch border-b px-2 min-[961px]:h-[42px]" aria-hidden>
+          <span className="inline-flex flex-1 items-center justify-center gap-1.5 px-3.5 text-sm font-semibold text-foreground shadow-[inset_0_-2px_0_var(--primary)] min-[961px]:flex-none min-[961px]:justify-start">
+            <span className="hidden min-[961px]:inline">Description</span>
+            <span className="min-[961px]:hidden">Problem</span>
           </span>
           {hasDiscussion && (
-            <span className="inline-flex items-center gap-1.5 px-3.5 text-sm font-medium text-muted-foreground max-md:hidden">
+            <span className="hidden items-center gap-1.5 px-3.5 text-sm font-medium text-muted-foreground min-[961px]:inline-flex">
               Discussion
             </span>
           )}
-          <span className="inline-flex items-center gap-1.5 px-3.5 text-sm font-medium text-muted-foreground max-md:flex-1 max-md:justify-center">
-            <span className="max-md:hidden">Submissions</span>
-            <span className="md:hidden">Code</span>
+          <span className="inline-flex flex-1 items-center justify-center gap-1.5 px-3.5 text-sm font-medium text-muted-foreground min-[961px]:flex-none min-[961px]:justify-start">
+            <span className="hidden min-[961px]:inline">Submissions</span>
+            <span className="min-[961px]:hidden">Code</span>
           </span>
-          <span className="inline-flex flex-1 items-center justify-center gap-1.5 px-3.5 text-sm font-medium text-muted-foreground md:hidden">
+          <span className="inline-flex flex-1 items-center justify-center gap-1.5 px-3.5 text-sm font-medium text-muted-foreground min-[961px]:hidden">
             Console
           </span>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">{description}</div>
       </div>
-      <div aria-hidden className="hidden min-w-0 flex-1 flex-col gap-2 md:flex">
+      <div aria-hidden className="hidden min-w-0 flex-1 flex-col gap-2 min-[961px]:flex">
         <div className="flex-[58] rounded-lg border bg-editor p-4">
           <Skeleton className="h-full w-full" />
         </div>

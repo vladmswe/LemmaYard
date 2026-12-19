@@ -44,7 +44,7 @@ export function ConsolePane({ testcase, result, tab, onTabChange, className }: C
           Result
         </TabsTrigger>
       </TabsList>
-      <TabsContent value="testcase" keepMounted className="min-h-0 overflow-auto px-4 pt-4 pb-6 md:px-5">
+      <TabsContent value="testcase" keepMounted className="min-h-0 overflow-auto px-4 pt-4 pb-6 min-[961px]:px-5">
         {testcase ?? (
           <p className="text-sm text-muted-foreground">
             Custom test input will be editable here once running code is available.
@@ -55,7 +55,7 @@ export function ConsolePane({ testcase, result, tab, onTabChange, className }: C
         value="result"
         keepMounted
         aria-live="polite"
-        className="min-h-0 overflow-auto px-4 pt-4 pb-6 md:px-5"
+        className="min-h-0 overflow-auto px-4 pt-4 pb-6 min-[961px]:px-5"
       >
         {result ?? <p className="text-sm text-muted-foreground">Run your code to see results here.</p>}
       </TabsContent>
