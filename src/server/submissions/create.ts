@@ -12,7 +12,7 @@ import { getCurrentUser } from "@/server/auth/session";
 import { getDb, type Db } from "@/server/db";
 import { problems, submissions } from "@/server/db/schema";
 import { getEnv } from "@/server/env";
-import { assertSameOrigin, internalServerError, jsonError, readJsonBody } from "@/server/http/request";
+import { assertSameOrigin, internalServerError, jsonError, readJsonBody, withDbErrors } from "@/server/http/request";
 import { judgeDisabledResponse, judgeEnabled } from "@/server/judge";
 import { scheduleJudge } from "@/server/judge-runner";
 import {
@@ -128,8 +128,16 @@ function rejectSession(r: SessionSubmitRejection): NextResponse {
   return NextResponse.json({ error: r.error, code: r.code }, { status: r.status, headers: { "Cache-Control": "no-store" } });
 }
 
-/** The whole handler of POST /api/problems/:slug/{run,submit}. */
-export async function createSubmission(
+/**
+ * The whole handler of POST /api/problems/:slug/{run,submit}. A failure
+ * before the insert (session, problem, room session lookups) answers 503
+ * when the database is unreachable, else 500 (withDbErrors).
+ */
+export function createSubmission(request: Request, slug: string, kind: SubmissionKind): Promise<NextResponse> {
+  return withDbErrors(`submissions.${kind}_failed`, () => handleCreateSubmission(request, slug, kind));
+}
+
+async function handleCreateSubmission(
   request: Request,
   slug: string,
   kind: SubmissionKind,

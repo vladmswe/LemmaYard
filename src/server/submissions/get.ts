@@ -8,7 +8,7 @@ import type { SubmissionDto } from "@/lib/submission-dto";
 import { getCurrentUser } from "@/server/auth/session";
 import { getDb, type Db } from "@/server/db";
 import { problems, submissions } from "@/server/db/schema";
-import { jsonError } from "@/server/http/request";
+import { jsonError, withDbErrors } from "@/server/http/request";
 import { scheduleJudgeForWaiting } from "@/server/judge-runner";
 
 import { toSubmissionDto } from "./serialize";
@@ -48,7 +48,12 @@ export async function findOwnSubmission(
   return row ? toSubmissionDto(row) : null;
 }
 
-export async function getSubmission(id: string): Promise<NextResponse> {
+/** GET /api/submissions/:id; a failed lookup answers 503 (database unreachable) or 500. */
+export function getSubmission(id: string): Promise<NextResponse> {
+  return withDbErrors("submissions.get_failed", () => handleGetSubmission(id));
+}
+
+async function handleGetSubmission(id: string): Promise<NextResponse> {
   const user = await getCurrentUser();
   if (!user) return jsonError(401, "Log in to view submissions");
   const dto = await findOwnSubmission(getDb(), user.id, id);

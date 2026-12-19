@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DATABASE_UNAVAILABLE_MESSAGE, isDatabaseUnavailable } from "@/server/db/availability";
-import { internalServerError } from "@/server/http/request";
+import { internalServerError, withDbErrors } from "@/server/http/request";
 
 const withCode = (code: string, message = "boom") => Object.assign(new Error(message), { code });
 
@@ -34,6 +34,7 @@ describe("isDatabaseUnavailable", () => {
     expect(isDatabaseUnavailable(new Error("Connection terminated unexpectedly"))).toBe(true);
     expect(isDatabaseUnavailable(new Error("Invalid environment variables: DATABASE_URL"))).toBe(true);
     expect(isDatabaseUnavailable(new Error("Tenant or user not found"))).toBe(true);
+    expect(isDatabaseUnavailable(new Error("Query read timeout"))).toBe(true); // pg query_timeout
   });
 
   it("does not hide real bugs and data errors behind the 'unavailable' message", () => {
@@ -59,5 +60,32 @@ describe("internalServerError", () => {
     const response = internalServerError("test.event", new Error("deadlock detected"));
     expect(response.status).toBe(500);
     expect(await response.json()).toEqual({ error: "Something went wrong. Try again." });
+  });
+});
+
+describe("withDbErrors", () => {
+  it("passes the handler's response through", async () => {
+    const ok = Response.json({ ok: true });
+    expect(await withDbErrors("test.event", async () => ok)).toBe(ok);
+  });
+
+  it("turns a throw into internalServerError: 503 when unavailable, 500 otherwise, logged by event", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const down = await withDbErrors("test.down", async () => {
+        throw withCode("ECONNREFUSED");
+      });
+      expect(down.status).toBe(503);
+      const bug = await withDbErrors("test.bug", async () => {
+        throw new TypeError("x is not a function");
+      });
+      expect(bug.status).toBe(500);
+      const lines = errors.mock.calls.map((c) => String(c[0]));
+      expect(lines[0]).toContain('"event":"test.down"');
+      expect(lines[1]).toContain('"event":"test.bug"');
+      expect(lines.join("\n")).not.toContain("    at "); // no stack
+    } finally {
+      errors.mockRestore();
+    }
   });
 });

@@ -47,7 +47,7 @@ import { getLeetCodeCatalog } from "@/server/leetcode/catalog";
 import { getCurrentUser, type SessionUser } from "@/server/auth/session";
 import { getDb } from "@/server/db";
 import { problems, roomSessionParticipants, roomSessionProblems, roomSessions } from "@/server/db/schema";
-import { jsonError } from "@/server/http/request";
+import { jsonError, withDbErrors } from "@/server/http/request";
 import { judgeDisabledResponse, judgeEnabled } from "@/server/judge";
 
 import { requireRoomMember, requireSessionInRoom, type RoomAccess, type RoomSessionRow } from "./access";
@@ -109,7 +109,8 @@ export type SessionContext<T> = {
 
 /**
  * A mutating route scoped to one session. Runs the handler in a transaction
- * holding the room lock and the session lock, after a due lazy close.
+ * holding the room lock and the session lock, after a due lazy close. A throw
+ * answers 503 (database unreachable) or 500 via withDbErrors.
  */
 export async function sessionMutation<T extends z.ZodType>(
   request: Request,
@@ -119,25 +120,27 @@ export async function sessionMutation<T extends z.ZodType>(
   options: { manage: boolean; requiresJudge?: boolean },
   handler: (ctx: SessionContext<z.infer<T>>) => Promise<NextResponse>,
 ): Promise<NextResponse> {
-  const pre = await readAuthedBody(request, schema);
-  if ("response" in pre) return pre.response;
-  // Judge disabled (JUDGE_ENABLED): refuse before any lock or write.
-  if (options.requiresJudge && !judgeEnabled()) return judgeDisabledResponse(JUDGE_DISABLED_SESSION_MESSAGE);
-  const { user, data, db } = pre;
-  // Cheap gate before any lock: non-members never wait on a room's lock.
-  if (!(await requireRoomMember(db, roomId, user.id))) return sessionNotFound();
+  return withDbErrors("rooms.session_mutation_failed", async () => {
+    const pre = await readAuthedBody(request, schema);
+    if ("response" in pre) return pre.response;
+    // Judge disabled (JUDGE_ENABLED): refuse before any lock or write.
+    if (options.requiresJudge && !judgeEnabled()) return judgeDisabledResponse(JUDGE_DISABLED_SESSION_MESSAGE);
+    const { user, data, db } = pre;
+    // Cheap gate before any lock: non-members never wait on a room's lock.
+    if (!(await requireRoomMember(db, roomId, user.id))) return sessionNotFound();
 
-  return db.transaction(async (tx) => {
-    await lockRoom(tx, roomId);
-    const access = await requireRoomMember(tx, roomId, user.id);
-    if (!access) return sessionNotFound();
-    if (!(await requireSessionInRoom(tx, roomId, sessionId))) return sessionNotFound();
-    await lockSession(tx, sessionId);
-    await closeIfDue(tx, sessionId);
-    const session = (await requireSessionInRoom(tx, roomId, sessionId))!;
-    const canManage = canManageSession({ userId: user.id, role: access.role }, session);
-    if (options.manage && !canManage) return jsonError(403, HOST_ONLY);
-    return handler({ tx, user, access, session, canManage, data });
+    return db.transaction(async (tx) => {
+      await lockRoom(tx, roomId);
+      const access = await requireRoomMember(tx, roomId, user.id);
+      if (!access) return sessionNotFound();
+      if (!(await requireSessionInRoom(tx, roomId, sessionId))) return sessionNotFound();
+      await lockSession(tx, sessionId);
+      await closeIfDue(tx, sessionId);
+      const session = (await requireSessionInRoom(tx, roomId, sessionId))!;
+      const canManage = canManageSession({ userId: user.id, role: access.role }, session);
+      if (options.manage && !canManage) return jsonError(403, HOST_ONLY);
+      return handler({ tx, user, access, session, canManage, data });
+    });
   });
 }
 
@@ -699,26 +702,28 @@ export function cancelSession(request: Request, roomId: string, sessionId: strin
 
 // --- GET routes -----------------------------------------------------------
 
-/** Member + session-in-room gate for GET routes, with a due lazy close. */
+/** Member + session-in-room gate for GET routes, with a due lazy close; a throw answers 503/500 (withDbErrors). */
 async function sessionRead<T>(
   roomId: string,
   sessionId: string,
   handler: (ctx: { tx: Tx; user: SessionUser; access: RoomAccess; session: RoomSessionRow; canManage: boolean }) => Promise<T>,
 ): Promise<NextResponse | T> {
-  const user = await getCurrentUser();
-  if (!user) return jsonError(401, SIGN_IN_REQUIRED);
-  const db = getDb();
-  const access = await requireRoomMember(db, roomId, user.id);
-  if (!access) return sessionNotFound();
-  const found = await requireSessionInRoom(db, roomId, sessionId);
-  if (!found) return sessionNotFound();
-  return db.transaction(async (tx) => {
-    let session = found;
-    if (session.status === "lobby" || session.status === "live") {
-      if (await closeIfDue(tx, sessionId)) session = await reload(tx, session);
-    }
-    const canManage = canManageSession({ userId: user.id, role: access.role }, session);
-    return handler({ tx, user, access, session, canManage });
+  return withDbErrors("rooms.session_read_failed", async () => {
+    const user = await getCurrentUser();
+    if (!user) return jsonError(401, SIGN_IN_REQUIRED);
+    const db = getDb();
+    const access = await requireRoomMember(db, roomId, user.id);
+    if (!access) return sessionNotFound();
+    const found = await requireSessionInRoom(db, roomId, sessionId);
+    if (!found) return sessionNotFound();
+    return db.transaction(async (tx) => {
+      let session = found;
+      if (session.status === "lobby" || session.status === "live") {
+        if (await closeIfDue(tx, sessionId)) session = await reload(tx, session);
+      }
+      const canManage = canManageSession({ userId: user.id, role: access.role }, session);
+      return handler({ tx, user, access, session, canManage });
+    });
   });
 }
 
