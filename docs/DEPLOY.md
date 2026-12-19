@@ -72,7 +72,7 @@ the `AUTH_URL` note):
 | --- | --- | --- | --- |
 | `DATABASE_URL` | yes | `postgresql://postgres.<ref>:<pw>@aws-0-<region>.pooler.supabase.com:6543/postgres` | Transaction pooler, port 6543. |
 | `AUTH_SECRET` | yes | 44 random base64 characters | At least 32 characters, or every request that reads the session fails. The `.env.example` placeholder, values containing "change-me" and values with fewer than 12 distinct characters are rejected in production. |
-| `AUTH_URL` | yes | `https://lemma-yard.vercel.app` | Must equal the origin the browser shows (scheme + host, no path). A trailing slash is fine. If it differs (e.g. you open the site on a custom domain or a preview URL), every POST (register, login, logout) answers **403**. |
+| `AUTH_URL` | yes | `https://lemma-yard.vercel.app` | Must equal the origin the browser shows (scheme + host, no path). A trailing slash is fine. If unset on Vercel, the app uses `https://<VERCEL_PROJECT_PRODUCTION_URL>` (the production domain Vercel exposes), but set it explicitly. Values are trimmed, so a pasted trailing space or newline is harmless. If it differs (e.g. you open the site on a custom domain or a preview URL), every POST (register, login, logout) answers **403**. |
 | `DATABASE_SSL` | no | `no-verify` | `disable`, `require` or `no-verify`; see section 4. |
 | `DATABASE_SSL_CA` | no | `-----BEGIN CERTIFICATE-----\n...` | PEM CA for verified TLS; see section 4. |
 | `DATABASE_POOL_MAX` | no | `1` | Connections per function instance. Default 1 on Vercel (detected from Vercel's `VERCEL` system variable), 10 elsewhere. |

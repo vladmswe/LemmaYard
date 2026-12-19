@@ -157,10 +157,19 @@ export function isJudgeEnabled(
 
 /** Parses an env-like record; throws a readable error listing every invalid variable. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  // Empty strings (e.g. `FOO=` in .env) mean "unset" so defaults apply.
-  const cleaned = Object.fromEntries(
-    Object.entries(source).filter(([, v]) => v !== undefined && v !== ""),
+  // Values are trimmed (a value pasted into a dashboard with a trailing space or
+  // newline must not fail an enum check and take every request down); empty
+  // strings (e.g. `FOO=` in .env) mean "unset" so defaults apply.
+  const cleaned: Record<string, string> = Object.fromEntries(
+    Object.entries(source)
+      .map(([k, v]) => [k, v?.trim()] as const)
+      .filter((entry): entry is readonly [string, string] => entry[1] !== undefined && entry[1] !== ""),
   );
+  // On Vercel without AUTH_URL, the production domain Vercel exposes is the
+  // origin browsers use; the localhost default would make every POST a 403.
+  if (cleaned.VERCEL && !cleaned.AUTH_URL && cleaned.VERCEL_PROJECT_PRODUCTION_URL) {
+    cleaned.AUTH_URL = `https://${cleaned.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
   const result = envSchema.safeParse(cleaned);
   if (!result.success) {
     const details = result.error.issues

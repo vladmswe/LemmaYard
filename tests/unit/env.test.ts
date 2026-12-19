@@ -25,6 +25,33 @@ describe("parseEnv", () => {
     expect(env.PAGE_SIZE).toBe(20);
   });
 
+  it("trims values, so a pasted trailing space or newline does not fail validation", () => {
+    const env = parseEnv({
+      ...required,
+      JUDGE_EXECUTOR: "vercel-sandbox \n",
+      JUDGE_ENABLED: " 1",
+      PAGE_SIZE: "  ",
+      AUTH_URL: "https://lemma.example \n",
+    });
+    expect(env.JUDGE_EXECUTOR).toBe("vercel-sandbox");
+    expect(env.JUDGE_ENABLED).toBe("1");
+    expect(env.PAGE_SIZE).toBe(20);
+    expect(env.AUTH_URL).toBe("https://lemma.example");
+  });
+
+  it("on Vercel without AUTH_URL, uses the production domain Vercel exposes", () => {
+    const strong = { ...required, AUTH_SECRET: "aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bD1fH" };
+    const onVercel = { ...strong, VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "lemma.example" };
+    expect(parseEnv(onVercel).AUTH_URL).toBe("https://lemma.example");
+    expect(parseEnv({ ...onVercel, AUTH_URL: "https://custom.example" }).AUTH_URL).toBe(
+      "https://custom.example",
+    );
+    // Not on Vercel: the variable is ignored and the local default stays.
+    expect(parseEnv({ ...strong, VERCEL_PROJECT_PRODUCTION_URL: "lemma.example" }).AUTH_URL).toBe(
+      "http://localhost:3000",
+    );
+  });
+
   it("rejects missing or invalid variables with a readable message", () => {
     expect(() => parseEnv({})).toThrow(/DATABASE_URL/);
     expect(() => parseEnv({ ...required, AUTH_SECRET: "short" })).toThrow(
