@@ -129,6 +129,30 @@ export function formatOccurrence(at: Date | string, timeZone: string): string {
   return `${date} · ${time}`;
 }
 
+/** True when `at` is one of the schedule's weekly occurrences (weekday and time in its zone). */
+export function isScheduleOccurrence(
+  schedule: Pick<RoomSchedule, "weekday" | "time" | "timeZone">,
+  at: Date | string,
+): boolean {
+  const w = wallTime(new Date(at), schedule.timeZone);
+  const { hour, minute } = parseTime(schedule.time);
+  return w.weekday === schedule.weekday && w.hour === hour && w.minute === minute && w.second === 0;
+}
+
+/**
+ * Lobby head (v2 §2.4, §5): a lobby opened from the weekly schedule reads
+ * "Planned for Sat, Oct 24 · 18:00 (Europe/Kyiv) · weekly session", in the
+ * schedule's zone like the Next-session card. Any other planned time returns
+ * null (the caller shows it in the viewer's local time).
+ */
+export function scheduledPlannedText(
+  schedule: Pick<RoomSchedule, "weekday" | "time" | "timeZone"> | null | undefined,
+  plannedFor: string | null,
+): string | null {
+  if (!schedule || !plannedFor || !isScheduleOccurrence(schedule, plannedFor)) return null;
+  return `Planned for ${formatOccurrence(plannedFor, schedule.timeZone)} (${schedule.timeZone}) · weekly session`;
+}
+
 /**
  * "now" / "in 25 min" / "in 3 hours" (same day) / "tomorrow" / "in 2 days",
  * counted in calendar days of `timeZone`.
