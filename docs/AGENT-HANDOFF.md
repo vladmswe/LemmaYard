@@ -257,10 +257,12 @@ host for that run; deploys happen through Git pushes to `main`.
 3. Community: C3 interview-experience forum with "add to my study plan" (plan in
    `docs/specs/community.md`), C4 full moderation + notifications + data
    export/account deletion, C5 profiles/search/lesson comments/room discussion.
-4. Review the 30 newer problems: some statements include algorithm hints in
-   Notes (`smallest-task-order`, `best-hub-town`), large tests are smaller than
-   the stated limits so quadratic solutions often pass, `ladder-word-routes`
-   never exercises its modulo. Optionally link new problems from guide lessons.
+4. Optionally link the 30 newer problems from guide lessons. (Their review is
+   done: algorithm hints removed from Notes, the largest tests of
+   `best-hub-town`, `smallest-task-order`, `range-count-queries`,
+   `trapping-rain-water` and `balanced-vote-stretches` reach the stated limits,
+   `ladder-word-routes` exercises its modulo. Other "too slow" claims in Notes,
+   such as `even-bit-xor-pairs` and `prefix-favorites`, were not re-measured.)
 5. Guide lessons 6-15 (more data-structure lessons in the style of the existing
    five in `src/content/learn/`, with visualisations and runnable code samples).
 6. Features F1-F5 (`docs/specs/features-f1-f5.md`), one additive migration each.
