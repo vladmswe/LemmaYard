@@ -31,6 +31,7 @@ const MESSAGE_HINTS = [
   /invalid environment variables/i,
   /connection terminated/i,
   /timeout exceeded when trying to connect/i,
+  /query read timeout/i, // pg `query_timeout` (REQUEST_QUERY_TIMEOUT_MS): no answer in time
   /tenant or user not found/i,
   /server closed the connection/i,
   /ssl.*required|no pg_hba\.conf entry/i,

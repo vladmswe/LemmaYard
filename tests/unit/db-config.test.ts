@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildDbConfig, describeDbTarget } from "@/server/db/config";
+import { buildDbConfig, describeDbTarget, REQUEST_QUERY_TIMEOUT_MS } from "@/server/db/config";
 import { parseEnv } from "@/server/env";
 import { redact, safeError } from "@/server/log";
 
@@ -105,6 +105,23 @@ describe("buildDbConfig: pool", () => {
 
   it("DATABASE_POOL_MAX overrides the default", () => {
     expect(buildDbConfig({ connectionString: POOLER, serverless: true, poolMax: 3 }).pool.max).toBe(3);
+  });
+
+  it("turns on TCP keepalive so a dead pooled socket is noticed", () => {
+    for (const serverless of [false, true]) {
+      const { pool } = buildDbConfig({ connectionString: POOLER, serverless });
+      expect(pool).toMatchObject({ keepAlive: true, keepAliveInitialDelayMillis: 10_000 });
+    }
+  });
+
+  it("sets no query timeout by default (migrations, imports, worker, tests)", () => {
+    expect(buildDbConfig({ connectionString: POOLER }).pool).not.toHaveProperty("query_timeout");
+  });
+
+  it("sets the client-side query timeout when asked (the web request pool)", () => {
+    expect(REQUEST_QUERY_TIMEOUT_MS).toBe(15_000);
+    const { pool } = buildDbConfig({ connectionString: POOLER, serverless: true, queryTimeoutMs: REQUEST_QUERY_TIMEOUT_MS });
+    expect(pool.query_timeout).toBe(15_000);
   });
 });
 
