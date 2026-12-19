@@ -717,8 +717,11 @@ difficulty X'; when a friend solves a problem, everyone sees it immediately." He
 | Find rooms | Header "Rooms" only when signed in (inside the burger menu below 961 px); `/rooms` redirected guests to the login; the landing had one Rooms card in "Three ways to practice". | Hard to find. |
 
 Latency end to end (verdict written → a friend's session screen shows it), measured by the e2e spec
-`tests/e2e/rooms/friends-practice.spec.ts` with two browser contexts and the real judge worker: see the value in the
-branch report. Expected: the friend's own submit puts the cell into `pending`, which switches every viewer to 1.5 s
+`tests/e2e/rooms/friends-practice.spec.ts` with two browser contexts and the real judge worker against a local
+production build (`next start`, Docker judge). The spec records, in the watching page, the moment the status sentence
+appears and subtracts the submission's `finished_at`. 14 runs on 2026-12-19 (a shared machine, load average 40–85):
+**median ≈ 1.4 s, max 2.2 s** (502, 607, 683, 921, 949, 963, 1004, 1713, 1739, 1866, 2051, 2130, 2162, 2171 ms);
+the spec fails above 3.5 s. Expected: the friend's own submit puts the cell into `pending`, which switches every viewer to 1.5 s
 polling, so a verdict reaches the others 0–1.5 s after `finished_at` (+ one state request, ≤ 3 queries). If the
 judge finishes before the next 3 s poll noticed `pending`, the worst case is one 3 s interval. No new transport
 was needed: on Vercel serverless short polling keeps each function call short and the DB load at ≤ 3 queries

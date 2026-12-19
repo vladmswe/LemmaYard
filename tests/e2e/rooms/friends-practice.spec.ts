@@ -163,8 +163,10 @@ test("friends: quick session (90 min · Medium) → friend solves → owner sees
   await expect(pf.getByTestId("scoreboard")).toBeVisible({ timeout: 20_000 });
 
   // A phone of the owner watches too (the toast sits at the top there).
-  const pm = await owner.newPage();
-  await pm.setViewportSize({ width: 390, height: 844 });
+  // Its own context (window): a second tab of the same window can be hidden, and toasts
+  // wait for a hidden tab to become visible again (use-notifications).
+  const phone = await browser.newContext({ storageState: await owner.storageState(), viewport: { width: 390, height: 844 } });
+  const pm = await phone.newPage();
   await pm.goto(sessionPath);
   await expect(pm.getByRole("tab", { name: "Scoreboard" })).toBeVisible();
   await noHorizontalScroll(pm);
@@ -196,15 +198,16 @@ test("friends: quick session (90 min · Medium) → friend solves → owner sees
   await expect(announcer).toHaveText(sentence, { timeout: 60_000 });
   const seenAt = await po.evaluate(() => (window as unknown as { __seenAt?: number }).__seenAt ?? Date.now());
   await expect(announcer).toHaveAttribute("aria-live", "polite");
-  // Toast (visual), highlighted cell, and the Activity line.
-  await expect(po.locator("[data-sonner-toast]").filter({ hasText: `${friendName} solved Problem 1` })).toBeVisible();
+  // Toast (visual) on both screens, highlighted cell, and the Activity line. The toasts live
+  // about 4 s, so both are checked (and photographed) before anything slower.
+  const solvedToast = (p: Page) => p.locator("[data-sonner-toast]").filter({ hasText: `${friendName} solved Problem 1` });
+  await expect(solvedToast(po)).toBeVisible();
+  await expect(pm.getByTestId("session-announcer")).toHaveText(sentence, { timeout: 10_000 });
+  await expect(solvedToast(pm)).toBeVisible();
   const cell = po.getByTestId(`score-row-${friendName}`).locator('[data-position="1"]');
   await expect(cell).toHaveAttribute("data-cell-state", "solved");
   await expect(cell).toHaveAttribute("data-fresh", "true");
   await shot(po, "solve-toast");
-  await expect(pm.getByTestId("session-announcer")).toHaveText(sentence, { timeout: 10_000 });
-  await expect(pm.locator("[data-sonner-toast]").filter({ hasText: `${friendName} solved Problem 1` })).toBeVisible();
-  await pm.waitForTimeout(800); // the toast's enter animation
   await shot(pm, "solve-toast");
   await expect(po.getByTestId("activity-feed")).toContainText(`${friendName} solved Problem 1`);
   await expect(po.getByTestId("activity-feed")).toHaveAttribute("aria-live", "off");
@@ -223,7 +226,7 @@ test("friends: quick session (90 min · Medium) → friend solves → owner sees
   await expectNoSeriousAxe(po);
 
   await expectNoSeriousAxe(pm);
-  await pm.close();
+  await phone.close();
 
   // Clean up.
   await po.getByTestId("end-session").click();
