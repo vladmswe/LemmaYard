@@ -249,7 +249,7 @@ export function TextBlock({ label, text, tone }: { label?: string; text: string;
       {label && <IoLabel>{label}</IoLabel>}
       <pre
         className={cn(
-          "max-h-64 overflow-auto rounded-[8px] border px-3 py-2 font-mono text-[0.8125rem]/[1.6] whitespace-pre-wrap break-words md:text-sm/[1.6]",
+          "max-h-64 overflow-auto rounded-[8px] border px-3 py-2 font-mono text-[0.8125rem]/[1.6] whitespace-pre-wrap break-words min-[961px]:text-sm/[1.6]",
           tone === "runtime" && "border-verdict-runtime/30 border-l-2 border-l-verdict-runtime bg-verdict-runtime-bg text-verdict-runtime",
           tone === "compile" && "border-verdict-compile/30 border-l-2 border-l-verdict-compile bg-verdict-compile-bg text-verdict-compile",
           !tone && "bg-surface-sunken text-foreground",

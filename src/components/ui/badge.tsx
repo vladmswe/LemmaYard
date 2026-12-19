@@ -15,8 +15,9 @@ const badgeVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-blue-200 dark:[a]:hover:bg-[#22337a]",
         outline: "border-border-strong font-medium text-foreground-secondary",
-        // Topic tag: square-ish, muted.
-        tag: "rounded-sm border-border bg-surface-sunken px-[9px] font-medium text-foreground-secondary [a]:hover:bg-secondary [a]:hover:text-secondary-foreground",
+        // Topic tag: square-ish, muted. As a link it gets the 44px touch hit area
+        // (DESIGN.md §15); overflow stays visible on touch so the ::after is not clipped.
+        tag: "rounded-sm border-border bg-surface-sunken px-[9px] font-medium text-foreground-secondary [a]:hover:bg-secondary [a]:hover:text-secondary-foreground [a]:coarse:relative [a]:coarse:overflow-visible [a]:coarse:hit-44",
         // Colors supplied by a status dictionary through className.
         status: "",
       },

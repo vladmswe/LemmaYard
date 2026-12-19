@@ -110,7 +110,8 @@ The tall bars in the cost chart are the O(n) worst cases; the running average is
 - **Removing from the front.** Python `list.pop(0)` and JavaScript `shift()` move every remaining element,
   so each call is O(n). Use a deque when you need both ends (a later lesson).
 - **Growing one by one when you know the size.** If you know you need n slots, allocate them once,
-  for example with `[0] * n` in Python or `new Array(n)` in JavaScript, and skip the resizes.
+  for example with `[0] * n` in Python or `new Array(n).fill(0)` in JavaScript, and skip the resizes.
+  (A bare `new Array(n)` holds n holes, not n values, and V8 handles such holey arrays more slowly.)
 - **Insert in the middle is still slow.** A dynamic array is still an array. Inserting or removing at index i
   shifts every later element: O(n) in the worst case.
 
@@ -121,15 +122,15 @@ Both languages give you a dynamic array as the default list type:
 ```python
 a = []
 a.append(7)       # O(1) amortized, O(n) worst
-a.pop()           # removes and returns the last value; IndexError if empty
 a[0]              # O(1)
+a.pop()           # removes and returns the last value; IndexError if empty
 ```
 
 ```javascript
 const a = [];
 a.push(7);        // O(1) amortized
-a.pop();          // returns the last value, or undefined if empty
 a[0];             // O(1)
+a.pop();          // returns the last value, or undefined if empty
 ```
 
 CPython's `list` <Term id="over-allocation">over-allocates</Term> by roughly one eighth of the size plus a small constant, rather than
@@ -149,7 +150,8 @@ Use a dynamic array as your default sequence: reading by index, appending, and p
 are all fast, and the memory is compact. It is the structure behind most stacks, as you will see in a later lesson.
 
 Look elsewhere when you need fast inserts or removals at the front or in the middle, or when every single
-operation must have a small worst case. A linked list or a deque does better there.
+operation must have a small worst case. A linked list (or Python's `collections.deque`, a linked list of
+blocks) does better there.
 
 ## Check yourself
 

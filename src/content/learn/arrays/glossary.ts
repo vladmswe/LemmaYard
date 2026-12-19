@@ -39,6 +39,6 @@ export const glossary: readonly GlossaryEntry[] = [
   {
     id: "two-pointers",
     term: "Two pointers",
-    definition: "Two indices that only move forward through one or two sorted sequences, such as i and j in a merge: O(total length).",
+    definition: "Two indices that each move in one direction only (both forward, or toward each other), such as i and j in a merge or the two ends in a reversal, so the scan is O(total length).",
   },
 ];

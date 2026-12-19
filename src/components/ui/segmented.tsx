@@ -61,8 +61,8 @@ function Segmented<T extends string>({
             onClick={() => onValueChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              // The ::after extends the hit area to the track's full height (+ 4px), DESIGN.md §15.
-              "relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[color,background-color,box-shadow] duration-200 ease-out after:absolute after:inset-x-0 after:-inset-y-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-md dark:aria-pressed:bg-popover",
+              // The ::after extends the hit area to the track's full height (+ 4px), 44px on touch, DESIGN.md §15.
+              "relative inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-[color,background-color,box-shadow] duration-200 ease-out after:absolute after:inset-x-0 after:-inset-y-1 coarse:hit-y-44 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-md dark:aria-pressed:bg-popover",
               size === "sm" ? "h-7" : size === "lg" ? "h-9" : "h-8"
             )}
           >

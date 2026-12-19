@@ -406,6 +406,7 @@ Type classes: `display-hero`, `display-1/2/3`, `lead`, `label-mono`, `eyebrow`, 
 - [ ] Every text pair holds (§6.3); new pairs go into `tests/unit/contrast.test.ts` before merging.
 - [ ] Focus: a visible 2px ring with 2px offset on every interactive element, including Monaco (`focusBorder`), resizers, case pills, chips and the segmented control. Never `outline: none` without a replacement.
 - [ ] Hit targets ≥ 40×40px (nav, pagination, icon buttons, selects); 32px toolbar buttons get the `after:-inset-1` extension; mobile tabs 44px.
+- [ ] On coarse pointers every control's hit area is at least 44×44 px (pseudo-element extension, no visual or layout change): `coarse:hit-44` / `coarse:hit-y-44` in `globals.css`, applied in the primitives.
 - [ ] Colour is never the only signal: verdicts, difficulty (word + shape) and status always carry a word (visible or sr-only) and an icon or shape.
 - [ ] Decorative marks (∎, squares, gutters, grain, example figures) are `aria-hidden`; illustrative content is labelled "Example" and described once (`role="img"` + `aria-label`).
 - [ ] Console result region `aria-live="polite"`, final state only. Room timer announces at milestones only. Toasts never steal focus.

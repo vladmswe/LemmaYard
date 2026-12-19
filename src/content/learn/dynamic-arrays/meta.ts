@@ -10,6 +10,9 @@ export const meta: LessonMeta = {
   prerequisites: ["arrays"],
   minutes: 20,
   status: "published",
-  practice: [],
+  practice: [
+    { slug: "squeeze-repeats", why: "Append each block's pieces to a list and join once: n appends cost O(n) amortized in total." },
+    { slug: "merge-intervals", why: "The output grows by append; each interval either extends the last one or is appended after it." },
+  ],
   updated: "2026-10-17",
 };

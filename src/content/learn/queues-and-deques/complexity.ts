@@ -50,6 +50,6 @@ export const tables: readonly ComplexityTableData[] = [
         why: "Each value moves from the inbox to the outbox at most once.",
       },
     ],
-    space: "O(n): a ring that only doubles keeps fewer than 2n slots (or its starting 8)",
+    space: "O(n): a ring that only doubles keeps fewer than 2× the largest size reached (or its starting 8)",
   },
 ];

@@ -10,6 +10,10 @@ export const meta: LessonMeta = {
   prerequisites: ["stacks"],
   minutes: 25,
   status: "published",
-  practice: [],
+  practice: [
+    { slug: "knight-through-walls", why: "Breadth-first search: a queue hands out squares in order of moves taken, so the first time you reach T the count is the smallest." },
+    { slug: "largest-island-coastline", why: "Flood-fill each island from a queue of land squares to measure its area and coastline." },
+    { slug: "ladder-word-routes", why: "Breadth-first search level by level (a queue, or one list per level), counting the shortest routes into each word." },
+  ],
   updated: "2026-10-18",
 };

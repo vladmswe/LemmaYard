@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { pageRange, pageWindow } from "@/lib/pagination";
 
 const itemClasses =
-  "inline-flex size-[38px] min-w-[38px] items-center justify-center rounded-md border border-border-strong bg-card px-2 font-mono text-[0.8125rem] font-medium text-foreground tabular-nums transition-colors duration-120 hover:border-foreground-secondary hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex size-[38px] min-w-[38px] coarse:relative coarse:hit-44 items-center justify-center rounded-md border border-border-strong bg-card px-2 font-mono text-[0.8125rem] font-medium text-foreground tabular-nums transition-colors duration-120 hover:border-foreground-secondary hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 /**
  * Link-based pagination (DESIGN.md §12: 38px squares, mono numbers, current = ink fill): `?page=` lives in the URL, so

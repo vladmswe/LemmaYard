@@ -134,7 +134,8 @@ export function CatalogResults({
                 {row.number}
               </TableCell>
               <TableCell className="truncate pl-5" title={row.title}>
-                <Link href={`/problems/${row.slug}`} className={tableLinkClasses()}>
+                {/* 44px touch hit area inside the 56px row (DESIGN.md §15). */}
+                <Link href={`/problems/${row.slug}`} className={tableLinkClasses("coarse:relative coarse:hit-44")}>
                   {row.title}
                 </Link>
               </TableCell>

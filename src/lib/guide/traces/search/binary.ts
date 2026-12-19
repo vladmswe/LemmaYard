@@ -118,7 +118,7 @@ export function generateBinary(input: SearchInput): Trace<SearchState, number> {
             answerId: less ? "right" : "left",
             explain: less
               ? `${v} is smaller than ${target}, and so is every cell to its left, so the answer lies after index ${mid}.`
-              : `${v} is not smaller than ${target}, so the first cell >= ${target} is index ${mid} or one to its left: hi moves to ${mid}.`,
+              : `${v} is not smaller than ${target}, so the first cell >= ${target} is index ${mid} or somewhere to its left: hi moves to ${mid}.`,
           }
         : undefined;
     frames.push({

@@ -38,7 +38,7 @@ export const tables: readonly ComplexityTableData[] = [
         why: "Each index is pushed once and popped at most once: 8 pushes and 5 pops for the 8 default values.",
       },
     ],
-    space: "O(n) for n values; an array that only doubles keeps fewer than 2n slots",
+    space: "O(n) for n values; an array that only doubles keeps fewer than 2× the largest size reached (or its starting 4)",
     notes: [
       "The comparison-only alternative to the monotonic stack checks every later value: O(n²) worst case.",
     ],
