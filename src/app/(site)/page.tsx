@@ -18,6 +18,7 @@ import { ProofGutter, SectionHead, SectionNumber } from "@/components/layout/sec
 import { CountUp } from "@/components/motion/count-up";
 import { Reveal } from "@/components/motion/reveal";
 import { DifficultyBadge } from "@/components/problems/difficulty-badge";
+import { RoomSteps } from "@/components/rooms/room-steps";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { LESSONS } from "@/content/learn";
@@ -315,7 +316,7 @@ export default async function Home() {
                   </span>
                   <span className="truncate">{r.name}</span>
                   <TestSquares results={r.solved} className="hidden min-[961px]:inline-flex" />
-                  <span className="text-right font-display text-[1.625rem] leading-none">{r.score}</span>
+                  <span className="text-right font-mono text-[1.375rem] leading-none font-semibold tabular-nums">{r.score}</span>
                 </div>
               ))}
             </div>
@@ -323,11 +324,46 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* § 04 Start with these */}
+      {/* § 04 Practise with friends (rooms-v2 §21): what a room is, in three steps */}
+      <section className="container-page pt-(--section)" aria-labelledby="friends" data-testid="landing-friends">
+        <SectionHead
+          n={4}
+          className="mb-7 min-[961px]:mb-12"
+          title={
+            <Reveal as="span" trigger="scroll" className="block">
+              <h2 id="friends" className="display-2">
+                Practise with <em>friends</em>.
+              </h2>
+            </Reveal>
+          }
+          description="Agree on an evening, say how long and how hard, and solve the same random problems side by side."
+          action={
+            <Link href={roomsHref} className={buttonVariants()} data-testid="landing-rooms-cta">
+              {user ? "Open your rooms" : "Sign up and create a room"}
+              <Arrow />
+            </Link>
+          }
+        />
+        <div className="grid gap-6 min-[961px]:grid-cols-[var(--gutter-w)_minmax(0,1fr)] min-[961px]:gap-x-6">
+          <div aria-hidden className="hidden min-[961px]:block" />
+          <Reveal trigger="scroll" index={1}>
+            <RoomSteps tone="card" />
+            <p className="mt-4 text-sm text-muted-foreground">
+              Rooms are private and free. A weekly schedule and a calendar file keep the group on time; nothing starts
+              by itself.{" "}
+              <Link href="/rooms" className="font-medium text-link underline-offset-4 hover:underline">
+                How rooms work
+              </Link>
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* § 05 Start with these */}
       {featured.length > 0 && (
         <section className="container-page pt-(--section)" aria-labelledby="start">
           <SectionHead
-            n={4}
+            n={5}
             className="mb-7 min-[961px]:mb-12"
             title={
               <Reveal as="span" trigger="scroll" className="block">
@@ -373,10 +409,10 @@ export default async function Home() {
         </section>
       )}
 
-      {/* § 05 Profile */}
+      {/* § 06 Profile */}
       <section className="container-page pt-(--section)" aria-labelledby="prof">
         <div className="grid items-center gap-8 min-[961px]:grid-cols-[var(--gutter-w)_minmax(0,1fr)_minmax(0,1.1fr)] min-[961px]:gap-x-14">
-          <SectionNumber n={5} className="hidden self-start pt-[4.2em] min-[961px]:block" />
+          <SectionNumber n={6} className="hidden self-start pt-[4.2em] min-[961px]:block" />
           <div>
             <p className="eyebrow-accent">Your profile</p>
             <Reveal as="span" trigger="scroll" className="block">
@@ -422,12 +458,12 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* § 06 Closing */}
+      {/* § 07 Closing */}
       <section
         className="container-page grid items-center gap-y-12 py-18 min-[961px]:grid-cols-[var(--gutter-w)_minmax(0,1fr)_minmax(0,0.9fr)] min-[961px]:gap-x-14 min-[961px]:py-(--section)"
         aria-labelledby="go"
       >
-        <SectionNumber n={6} className="hidden min-[961px]:block" />
+        <SectionNumber n={7} className="hidden min-[961px]:block" />
         <div>
           <Reveal as="span" trigger="scroll" className="block">
             <h2 id="go" className="display-1 max-[960px]:text-[2.6rem] min-[961px]:max-w-[13ch]">

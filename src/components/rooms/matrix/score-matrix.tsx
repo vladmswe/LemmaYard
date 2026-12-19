@@ -57,6 +57,8 @@ export type ScoreMatrixProps = {
   problemRatings?: ReadonlyMap<number, number>;
   /** Show the problem legend above the mobile cards (live; results lists problems elsewhere too). */
   mobileLegend?: boolean;
+  /** Live: "userId:position" of solves that just arrived; their cells are highlighted for a few seconds. */
+  highlight?: ReadonlySet<string>;
   className?: string;
 };
 
@@ -109,11 +111,14 @@ export function MatrixCell({
   layout,
   final = false,
   extra,
+  fresh = false,
 }: {
   cell: CellView;
   layout: MatrixLayout;
   final?: boolean;
   extra?: ReactNode;
+  /** A solve that just arrived (live): highlighted for a few seconds. */
+  fresh?: boolean;
 }) {
   const compact = layout.variant === "compact";
   // The key changes with the content, so a changed cell fades/flashes in (motion-safe).
@@ -132,7 +137,8 @@ export function MatrixCell({
         data-cell-state="solved"
         data-position={cell.position}
         data-self-reported={cell.selfReported || undefined}
-        className={cn(box, "bg-success-bg room-flash", cell.selfReported && "border border-dashed border-success/70")}
+        data-fresh={fresh || undefined}
+        className={cn(box, "bg-success-bg", fresh && "room-solve-fresh", cell.selfReported && "border border-dashed border-success/70")}
       >
         <span className="sr-only">{cell.srText}</span>
         <span aria-hidden className={cn(l1, "text-foreground")}>
@@ -208,14 +214,26 @@ export function MatrixCell({
 }
 
 /** Mobile card cell: `P3 / ✓ 40:00 ★ / +36:00 1w` (§3.1). */
-function MobileCell({ cell, n, final, extra }: { cell: CellView; n: number; final: boolean; extra?: ReactNode }) {
+function MobileCell({
+  cell,
+  n,
+  final,
+  extra,
+  fresh = false,
+}: {
+  cell: CellView;
+  n: number;
+  final: boolean;
+  extra?: ReactNode;
+  fresh?: boolean;
+}) {
   const pn = <span className="font-mono text-[0.65625rem] font-semibold text-muted-foreground">P{cell.position}</span>;
   const base = "relative flex min-h-14 min-w-0 flex-col gap-1 rounded-[10px] px-1.5 py-1.5";
   const line = "flex min-w-0 items-center gap-0.5 font-mono text-[0.78125rem] font-semibold whitespace-nowrap tabular-nums";
   let body: ReactNode;
   let cls = "";
   if (cell.state === "solved") {
-    cls = cn("bg-success-bg", cell.selfReported && "border border-dashed border-success/70");
+    cls = cn("bg-success-bg", fresh && "room-solve-fresh", cell.selfReported && "border border-dashed border-success/70");
     body = (
       <>
         <span className={cn(line, "text-foreground")}>
@@ -251,7 +269,12 @@ function MobileCell({ cell, n, final, extra }: { cell: CellView; n: number; fina
     body = <span className="mt-1 font-mono text-faint">—</span>;
   }
   return (
-    <li data-cell-state={cell.state} data-position={cell.position} className={cn(base, cls)}>
+    <li
+      data-cell-state={cell.state}
+      data-position={cell.position}
+      data-fresh={(fresh && cell.state === "solved") || undefined}
+      className={cn(base, cls)}
+    >
       <span className="sr-only">{cell.srText}</span>
       <span aria-hidden className="contents">
         {pn}
@@ -402,6 +425,7 @@ export function ScoreMatrix({
   ratings,
   problemRatings,
   mobileLegend = true,
+  highlight,
   className,
 }: ScoreMatrixProps) {
   const n = problems.length;
@@ -481,6 +505,7 @@ export function ScoreMatrix({
                         layout={layout}
                         final={final}
                         extra={cell.state === "solved" ? cellExtra?.(row, cell) : undefined}
+                        fresh={highlight?.has(`${row.userId}:${cell.position}`)}
                       />
                     </td>
                   ))}
@@ -565,6 +590,7 @@ export function ScoreMatrix({
                     n={n}
                     final={final}
                     extra={cell.state === "solved" ? cellExtra?.(row, cell) : undefined}
+                    fresh={highlight?.has(`${row.userId}:${cell.position}`)}
                   />
                 ))}
               </ul>

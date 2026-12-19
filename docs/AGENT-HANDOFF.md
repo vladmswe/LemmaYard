@@ -269,6 +269,9 @@ host for that run; deploys happen through Git pushes to `main`.
 8. Rooms v2 leftovers: done on `feature/rooms-v2-leftovers` (`docs/specs/rooms-v2.md` §20:
    problem stats line, last rating change, lobby head "Planned for …" from the
    schedule; "Open the lobby now" for every member matches the server rule).
+   Practise with friends on `feature/rooms-friends-practice` (built on it; §21): Rooms
+   in the header for everyone, landing § 04, `/rooms` for guests, Quick session, solve
+   toast + status region + highlighted cell on the session screen.
 9. Open-source setup (after the owner confirms): CONTRIBUTING with DCO,
    issue/PR templates, Claude Code Action workflow with a monthly budget cap,
    thumbs-up voting convention, labels. Drafts exist outside the repo; ask the

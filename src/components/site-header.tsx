@@ -1,3 +1,4 @@
+import { UsersRoundIcon } from "lucide-react";
 import Link from "next/link";
 import { cn } from "cn";
 
@@ -21,7 +22,8 @@ import { getDb } from "@/server/db";
  * 52px `compact` for the problem workspace). The hairline border appears
  * after an 8px scroll. Nav pills (Problems, Guide, Rooms), then the theme
  * toggle (only when enabled in src/lib/theme-config.ts) and the account menu
- * or Log in / Sign up. Below 961px: primary CTA + burger sheet.
+ * or Log in / Sign up. Below 961px: primary CTA (guests) or a "Rooms" link
+ * (signed in, rooms-v2 §21) + burger sheet.
  */
 export async function SiteHeader({ compact = false }: { compact?: boolean }) {
   const user = await getCurrentUserOrGuest();
@@ -64,10 +66,21 @@ export async function SiteHeader({ compact = false }: { compact?: boolean }) {
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
           {THEME_TOGGLE_ENABLED && <ThemeToggle />}
           {user ? (
-            // Below 961px the account items live in the mobile menu instead.
-            <div className="hidden min-[961px]:block">
-              <UserMenu username={user.username} moderation={moderation} />
-            </div>
+            <>
+              {/* rooms-v2 §21: rooms stay one tap away on phones (the rest of the nav is in the menu). */}
+              <Link
+                href="/rooms"
+                data-testid="header-rooms-mobile"
+                className={buttonVariants({ variant: "secondary", size: "sm", className: "h-10 px-4 min-[961px]:hidden" })}
+              >
+                <UsersRoundIcon aria-hidden />
+                Rooms
+              </Link>
+              {/* Below 961px the account items live in the mobile menu instead. */}
+              <div className="hidden min-[961px]:block">
+                <UserMenu username={user.username} moderation={moderation} />
+              </div>
+            </>
           ) : (
             <>
               <Link

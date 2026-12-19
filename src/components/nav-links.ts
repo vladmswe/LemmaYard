@@ -5,12 +5,13 @@ export type NavLink = { href: string; label: string; signedInOnly?: boolean; fla
 
 /**
  * Main navigation (header, mobile menu; DESIGN.md §12): Problems, Guide,
- * Rooms (signed-in only), Plans (when PLANS_ENABLED). Submissions and Profile live in the account menu.
+ * Rooms (for everyone: guests get the explainer at /rooms, rooms-v2 §21), Plans (when PLANS_ENABLED).
+ * Submissions and Profile live in the account menu.
  */
 export const NAV_LINKS: readonly NavLink[] = [
   { href: "/problems", label: "Problems" },
   { href: "/learn", label: "Guide" },
-  { href: "/rooms", label: "Rooms", signedInOnly: true },
+  { href: "/rooms", label: "Rooms" },
   // Study plans (community C2): only with PLANS_ENABLED=1.
   { href: "/plans", label: "Plans", flag: "plans" },
 ];
