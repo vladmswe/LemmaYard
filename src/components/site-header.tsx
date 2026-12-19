@@ -57,8 +57,9 @@ export async function SiteHeader({ compact = false }: { compact?: boolean }) {
         <Link
           href="/"
           aria-label="LemmaYard home"
-          // after: = invisible 42px-tall hit area around the 26px logo (DESIGN.md §12).
-          className="relative flex shrink-0 items-center rounded-md text-foreground after:absolute after:-inset-x-1 after:-inset-y-2"
+          // after: = invisible 42px-tall hit area around the 26px logo (DESIGN.md §12);
+          // 44px on touch screens (coarse:hit-44, DESIGN.md §15).
+          className="relative flex shrink-0 items-center rounded-md text-foreground after:absolute after:-inset-x-1 after:-inset-y-2 coarse:hit-44"
         >
           <Logo className={compact ? "text-lg" : undefined} markClassName={compact ? "size-[22px]" : undefined} />
         </Link>
@@ -93,7 +94,7 @@ export async function SiteHeader({ compact = false }: { compact?: boolean }) {
               >
                 Log in
               </Link>
-              <Link href="/register" className={buttonVariants({ size: compact ? "sm" : "default", className: "max-[960px]:h-10 max-[960px]:px-4" })}>
+              <Link href="/register" className={buttonVariants({ size: compact ? "sm" : "default", className: "max-[960px]:h-10 max-[960px]:px-4 coarse:hit-44" })}>
                 Sign up
               </Link>
             </>
