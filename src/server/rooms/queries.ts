@@ -96,6 +96,12 @@ export type RoomMemberItem = {
   joinedAt: string;
   /** Rooms v2 (D2/D3): the member's rating in THIS room, visible to every member of it. */
   rating: MemberRatingView;
+  /**
+   * v2 §2.4 "rating with the last change": the change from the member's most
+   * recent rated session in this room in which they were active (since they
+   * joined); null before the first one.
+   */
+  lastRatingDelta: number | null;
 };
 
 export type RoomDetail = {
@@ -197,6 +203,19 @@ async function loadMembers(db: Db, roomId: string): Promise<RoomMemberItem[]> {
       ratedPairs: roomMembers.ratedPairs,
       ratedSessions: roomMembers.ratedSessions,
       ratingSource: roomMembers.ratingSource,
+      // Correlated, so the member list stays one query (index room_session_participants_user_idx).
+      lastRatingDelta: sql<number | null>`(
+        SELECT p.rating_delta FROM room_session_participants p
+        JOIN room_sessions s ON s.id = p.session_id
+        WHERE p.user_id = ${roomMembers.userId} AND s.room_id = ${roomMembers.roomId}
+          AND s.rated_at IS NOT NULL AND p.rating_delta IS NOT NULL AND s.started_at >= ${roomMembers.joinedAt}
+          AND EXISTS (SELECT 1 FROM room_session_results r
+            JOIN room_session_problems sp ON sp.session_id = r.session_id AND sp.position = r.position
+              AND sp.problem_id IS NOT NULL
+            WHERE r.session_id = p.session_id AND r.user_id = p.user_id AND r.attempts > 0)
+        ORDER BY s.ended_at DESC, s.id DESC
+        LIMIT 1
+      )`,
     })
     .from(roomMembers)
     .innerJoin(users, eq(users.id, roomMembers.userId))
@@ -208,6 +227,7 @@ async function loadMembers(db: Db, roomId: string): Promise<RoomMemberItem[]> {
     role: r.role,
     joinedAt: r.joinedAt.toISOString(),
     rating: memberRatingView(r),
+    lastRatingDelta: r.lastRatingDelta === null ? null : Number(r.lastRatingDelta),
   }));
 }
 

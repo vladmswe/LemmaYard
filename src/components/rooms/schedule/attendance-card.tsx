@@ -2,13 +2,14 @@
 // the last 8 finished sessions per member as squares (filled = played,
 // hollow = missed, a dash before they joined), "7 of last 8 · streak 5" /
 // "2 of 2 since joining", and the member's room rating (D3: every member
-// sees every rating of the room; hidden while a member has none yet).
+// sees every rating of the room; hidden while a member has none yet) with its
+// last change ("1540 +14", from the most recent rated session).
 import { cn } from "cn";
 
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ATTENDANCE_WINDOW, memberAttendance, type AttendanceMark, type AttendanceSession } from "@/lib/rooms/attendance";
-import { memberRatingLabel } from "@/lib/rooms/lobby-rating";
+import { memberRatingLabel, ratingChange } from "@/lib/rooms/lobby-rating";
 import type { RoomMemberItem } from "@/server/rooms/queries";
 
 const MARK_CLASS: Record<AttendanceMark, string> = {
@@ -45,6 +46,7 @@ export function AttendanceCard({
         {members.map((m) => {
           const a = memberAttendance(m.userId, m.joinedAt, sessions);
           const rating = memberRatingLabel(m.rating);
+          const change = ratingChange(m.lastRatingDelta);
           return (
             <li key={m.userId} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
               <span className="flex min-w-0 flex-1 basis-32 items-center gap-2.5">
@@ -71,11 +73,25 @@ export function AttendanceCard({
               {rating && (
                 <span
                   className="ml-auto inline-flex h-6 items-center rounded-sm border bg-surface-sunken px-1.5 font-mono text-xs tabular-nums text-foreground-secondary"
-                  title={m.rating.provisional ? "Provisional: moves faster for the first two sessions." : "Rating in this room"}
+                  title={[
+                    m.rating.provisional ? "Provisional: moves faster for the first two sessions." : "Rating in this room",
+                    change ? `Last change ${change.text}, from the most recent rated session.` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                 >
                   <span className="sr-only">Rating </span>
                   {rating}
                   {m.rating.provisional && <span className="sr-only"> (provisional)</span>}
+                  {change && (
+                    <span
+                      className={cn("ml-1.5", change.positive ? "text-success" : "text-danger")}
+                      data-testid={`rating-change-${m.username}`}
+                    >
+                      <span className="sr-only">, last change </span>
+                      {change.text}
+                    </span>
+                  )}
                 </span>
               )}
             </li>

@@ -50,7 +50,12 @@ function RatingValue({ rating }: { rating: MemberRating | undefined }) {
         </span>
       )}
       {d !== null && d !== 0 && (
-        <span className={cn("ml-1.5 text-[0.78125rem]", d > 0 ? "text-success" : "text-danger")}>
+        <span
+          className={cn("ml-1.5 text-[0.78125rem]", d > 0 ? "text-success" : "text-danger")}
+          title="Last change, from the most recent rated session"
+          data-testid="member-rating-change"
+        >
+          <span className="sr-only">, last change </span>
           {d > 0 ? "+" : "−"}
           {Math.abs(d)}
         </span>

@@ -132,7 +132,9 @@ async function MembersTab({ roomId, userId, range, detail }: { roomId: string; u
   // Rooms v2 (D2/D3): one rating per member in this room, visible to every member of it.
   const ratings = new Map(
     detail.members.flatMap((m) =>
-      m.rating.rating === null ? [] : [[m.userId, { rating: m.rating.rating, provisional: m.rating.provisional }] as const],
+      m.rating.rating === null
+        ? []
+        : [[m.userId, { rating: m.rating.rating, provisional: m.rating.provisional, delta: m.lastRatingDelta }] as const],
     ),
   );
   return <RoomMembersPanel roomId={roomId} viewerId={userId} stats={stats} ratings={ratings} />;
