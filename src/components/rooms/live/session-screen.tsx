@@ -49,12 +49,14 @@ import {
   viewerChips,
 } from "@/lib/rooms/live-view";
 import {
+  announcementText,
   eventNotice,
   feedLine,
   isHistoryEvent,
   judgingFeedLine,
   type FeedLine,
   type JudgingEntry,
+  type Notice,
   type NoticeContext,
 } from "@/lib/rooms/notifications";
 import type { LobbyView } from "@/lib/rooms/session-view";
@@ -72,11 +74,18 @@ import { ProblemList } from "./problem-list";
 import { ExternalProblemsCard } from "./self-report";
 import { sessionApi } from "./session-api";
 import { SessionStatusBadge } from "./session-status";
-import { useAnnouncer } from "./use-notifications";
+import { useAnnouncer, useNotificationPrefs } from "./use-notifications";
 import { useSessionLive } from "./use-session-live";
 import { SessionLobby } from "../lobby/session-lobby";
 
 const LARGE = "(min-width: 1024px)";
+/** How long a solve that just arrived stays highlighted in the matrix (rooms-v2 §21). */
+const FRESH_MS = 4000;
+
+// Solves toast on this screen too (rooms-v2 §21), but only visually: the status
+// region below says them once, so screen readers do not hear them twice.
+const SCREEN_TOASTS = (n: Notice) => n.kind === "started" || n.kind === "solved";
+const QUIET_TOASTS = (n: Notice) => n.kind === "solved";
 const MAX_EVENTS = 300;
 
 /** `judgeEnabled` false: this deployment runs no code, so the lobby cannot start (JUDGE_ENABLED). */
@@ -96,12 +105,19 @@ export function SessionScreen({ data, judgeEnabled }: { data: SessionPageData; j
     if (data.lobby) setLobby(data.lobby);
   }
 
-  const announce = useAnnouncer({
-    sessionId,
-    // The Activity feed is this screen's announcement; only the start toasts (§3.5).
-    toasts: (n) => n.kind === "started",
-    scoreboardHref,
-  });
+  const announce = useAnnouncer({ sessionId, toasts: SCREEN_TOASTS, quiet: QUIET_TOASTS, scoreboardHref });
+  // "Failed attempts" switch: whether the status region says them (they never toast here).
+  const { showAttempts } = useNotificationPrefs();
+  // The screen's single polite live region while live ("alex solved Problem 2 (12:34)").
+  const [spoken, setSpoken] = useState("");
+  // Solves that just arrived: "userId:position" → highlighted for FRESH_MS.
+  const [freshCells, setFreshCells] = useState<ReadonlySet<string>>(() => new Set());
+  const startedAtRef = useRef<string | null>(data.session.startedAt);
+  const freshTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const timers = freshTimers.current;
+    return () => timers.forEach((t) => clearTimeout(t));
+  }, []);
 
   const noticeCtx = useRef<NoticeContext | null>(null);
   const statusRef = useRef(data.state.status);
@@ -133,6 +149,29 @@ export function SessionScreen({ data, judgeEnabled }: { data: SessionPageData; j
       if (!ctx) return;
       const isLive = statusRef.current === "live" || fresh.some((e) => e.type === "session_started");
       announce(fresh.map((e) => eventNotice(e, ctx, isLive)).filter((n) => n !== null));
+      if (!isLive) return;
+      const keys = fresh.flatMap((e) => (e.type === "problem_solved" ? [`${e.actor.userId}:${e.payload.position}`] : []));
+      if (keys.length > 0) {
+        setFreshCells((prev) => new Set([...prev, ...keys]));
+        for (const key of keys) {
+          clearTimeout(freshTimers.current.get(key));
+          freshTimers.current.set(
+            key,
+            setTimeout(() => {
+              freshTimers.current.delete(key);
+              setFreshCells((prev) => new Set([...prev].filter((k) => k !== key)));
+            }, FRESH_MS),
+          );
+        }
+      }
+      // Start and end are spoken by their (non-quiet) toasts; failed attempts follow the switch.
+      const lines = fresh
+        .filter((e) => e.type !== "session_started" && e.type !== "session_ended")
+        .filter((e) => e.type !== "attempt_failed" || ctx.showAttempts)
+        .map((e) => announcementText(e, ctx.viewerId, startedAtRef.current))
+        .filter((t): t is string => t !== null);
+      // Re-set even for the same words, so a repeated sentence is spoken again.
+      if (lines.length > 0) setSpoken((prev) => (prev === lines.join(". ") ? `${lines.join(". ")}\u00a0` : lines.join(". ")));
     },
     [announce, refetchLobby, router],
   );
@@ -151,16 +190,19 @@ export function SessionScreen({ data, judgeEnabled }: { data: SessionPageData; j
       titles,
       problemCount: snapshot?.session.problemCount ?? data.session.problemCount,
       durationMin: snapshot?.session.durationMin ?? data.session.durationMin,
-      showAttempts: false,
+      showAttempts,
       links: {
         scoreboard: scoreboardHref,
         results: resultsHref(roomId, sessionId),
         firstProblem: firstSlug ? sessionProblemHref(firstSlug, sessionId) : null,
       },
     };
-  }, [titles, snapshot, data, firstSlug, roomId, sessionId, scoreboardHref]);
+  }, [titles, snapshot, data, firstSlug, roomId, sessionId, scoreboardHref, showAttempts]);
 
   const startedAt = snapshot?.session.startedAt ?? data.session.startedAt;
+  useEffect(() => {
+    startedAtRef.current = startedAt;
+  }, [startedAt]);
   const feed = useMemo(
     () =>
       events
@@ -304,6 +346,10 @@ export function SessionScreen({ data, judgeEnabled }: { data: SessionPageData; j
   return (
     <>
       {head}
+      {/* rooms-v2 §21: the one polite live region of the live screen (the Activity log is quiet while live). */}
+      <p role="status" aria-live="polite" aria-atomic="true" className="sr-only" data-testid="session-announcer">
+        {status === "live" ? spoken : ""}
+      </p>
       {status === "live" && (
         <div className="sticky top-[60px] z-30 min-[961px]:top-[68px] flex h-12 items-center justify-between border-b bg-card px-4 shadow-xs lg:hidden">
           <Countdown
@@ -342,6 +388,7 @@ export function SessionScreen({ data, judgeEnabled }: { data: SessionPageData; j
             isParticipant={live.viewer.isParticipant}
             pendingCells={live.pending}
             refresh={live.refresh}
+            highlight={freshCells}
           />
         )}
         {status === "finished" && snapshot && (
@@ -532,7 +579,8 @@ function LiveBody({
   isParticipant,
   pendingCells,
   refresh,
-}: BodyProps & { judging: FeedLine[]; isParticipant: boolean; refresh: () => void }) {
+  highlight,
+}: BodyProps & { judging: FeedLine[]; isParticipant: boolean; refresh: () => void; highlight: ReadonlySet<string> }) {
   const large = useMediaQuery(LARGE);
   const { rows, myChips } = useMatrix({ data, snapshot, pendingCells });
   const sessionId = data.session.id;
@@ -544,6 +592,7 @@ function LiveBody({
       durationSec={snapshot.session.durationMin * 60}
       problemHref={(p) => (p.slug ? sessionProblemHref(p.slug, sessionId) : null)}
       mobileLegend={mobileLegend}
+      highlight={highlight}
     />
   );
   const watching = !isParticipant && (
@@ -583,7 +632,7 @@ function LiveBody({
           Newest first
         </span>
       </div>
-      <ActivityFeed lines={feed} judging={judging} />
+      <ActivityFeed lines={feed} judging={judging} announce={false} />
     </section>
   );
   const notifications = (

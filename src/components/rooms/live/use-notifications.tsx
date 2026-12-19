@@ -84,6 +84,11 @@ export type AnnounceOptions = {
   sessionId: string;
   /** Which notices may toast on this screen (the session screen shows its Activity feed instead). */
   toasts: (notice: Notice) => boolean;
+  /**
+   * Toasts that are visual only (content `aria-hidden`, no action), because the
+   * screen announces them in its own status region (session screen solves, rooms-v2 §21).
+   */
+  quiet?: (notice: Notice) => boolean;
   scoreboardHref: string;
 };
 
@@ -95,7 +100,7 @@ function isHidden() {
  * Returns `announce(notices)`. Each notice id is announced once per page
  * (the poller de-duplicates per subscription; this covers re-subscribes).
  */
-export function useAnnouncer({ sessionId, toasts, scoreboardHref }: AnnounceOptions) {
+export function useAnnouncer({ sessionId, toasts, quiet, scoreboardHref }: AnnounceOptions) {
   const router = useRouter();
   const prefs = useNotificationPrefs();
   const prefsRef = useRef(prefs);
@@ -108,6 +113,14 @@ export function useAnnouncer({ sessionId, toasts, scoreboardHref }: AnnounceOpti
   const showToasts = useCallback(
     (list: Notice[]) => {
       for (const n of batchNotices(list, scoreboardHref)) {
+        if (quiet?.(n)) {
+          toast(<span aria-hidden>{n.title}</span>, {
+            id: n.id,
+            description: n.description ? <span aria-hidden>{n.description}</span> : undefined,
+            icon: ICONS[n.kind],
+          });
+          continue;
+        }
         toast(n.title, {
           id: n.id,
           description: n.description,
@@ -116,7 +129,7 @@ export function useAnnouncer({ sessionId, toasts, scoreboardHref }: AnnounceOpti
         });
       }
     },
-    [router, scoreboardHref],
+    [router, scoreboardHref, quiet],
   );
 
   useEffect(() => {

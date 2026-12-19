@@ -59,11 +59,14 @@ function Line({ line }: { line: FeedLine }) {
 export function ActivityFeed({
   lines,
   judging = [],
+  announce = true,
   className,
 }: {
   lines: FeedLine[];
   /** Transient "carol submitted Problem 4 · judging…" lines, newest first. */
   judging?: FeedLine[];
+  /** False: not a live region (the live session screen announces through its own status region). */
+  announce?: boolean;
   className?: string;
 }) {
   const [limit, setLimit] = useState(FEED_PAGE);
@@ -77,7 +80,13 @@ export function ActivityFeed({
           ))}
         </ul>
       )}
-      <div role="log" aria-live="polite" aria-relevant="additions" aria-label="Activity" data-testid="activity-feed">
+      <div
+        role="log"
+        aria-live={announce ? "polite" : "off"}
+        aria-relevant="additions"
+        aria-label="Activity"
+        data-testid="activity-feed"
+      >
         <ol className="flex flex-col">
           {shown.length === 0 && judging.length === 0 && (
             <li className="py-2 text-sm text-muted-foreground">No activity yet.</li>

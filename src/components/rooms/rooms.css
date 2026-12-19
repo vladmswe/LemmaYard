@@ -61,12 +61,18 @@
   background: #e8b04e;
 }
 
-/* A new Accepted cell flashes its row once (1.6s; static under reduced motion). */
-.room-flash {
-  animation: room-flash 1.6s var(--ease-out) both;
+/*
+ * A solve that just arrived (rooms-v2 §21): an outline for as long as it is
+ * fresh (about 4 s, set by the session screen) and a short strong tint that
+ * fades into the cell's own. Under reduced motion only the static outline.
+ */
+.room-solve-fresh {
+  outline: 2px solid var(--success);
+  outline-offset: 1px;
+  animation: room-solve-flash 1.6s var(--ease-out) both;
 }
-@keyframes room-flash {
+@keyframes room-solve-flash {
   from {
-    background-color: var(--success-bg);
+    background-color: color-mix(in oklab, var(--success) 35%, var(--success-bg));
   }
 }
