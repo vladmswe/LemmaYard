@@ -91,7 +91,28 @@ export const envSchema = z.object({
   // (docs/specs/leetcode-integration.md). "0" turns the feature off without a
   // code change; hand-picked LeetCode links keep working.
   LEETCODE_CATALOG_ENABLED: z.enum(["0", "1"]).default("1"),
+  // Sign in with Google (docs/specs/google-sign-in.md): both or neither. Unset:
+  // no "Continue with Google" button and /api/auth/google/* answer 404.
+  GOOGLE_CLIENT_ID: z.string().trim().min(1).max(512).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().trim().min(1).max(512).optional(),
+  // Tests only: base URL of a fake OpenID issuer (<base>/authorize, /token,
+  // /jwks; issuer = <base>). Rejected in a deployed production build.
+  GOOGLE_OIDC_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
 }).superRefine((env, ctx) => {
+  if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
+    ctx.addIssue({
+      code: "custom",
+      path: [env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID"],
+      message: "set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither",
+    });
+  }
+  if (env.GOOGLE_OIDC_BASE_URL && (env.VERCEL || deployedProduction(env))) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["GOOGLE_OIDC_BASE_URL"],
+      message: "is for tests only and must not be set in production",
+    });
+  }
   if (env.VERCEL && env.AUTH_RATE_LIMITS === "0") {
     ctx.addIssue({ code: "custom", path: ["AUTH_RATE_LIMITS"], message: "must not be 0 on Vercel" });
   }

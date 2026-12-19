@@ -30,8 +30,10 @@ Shipped on `main` (see the root `README.md` for details):
   microVM executor for production (`JUDGE_EXECUTOR=vercel-sandbox`,
   `docs/specs/judge-prod.md`). Protocol: stdin JSON, nonce frames, verdict
   decided on the host, expected output never inside the sandbox.
-- Auth (email + password, argon2, signed session cookie, rate limits), security
-  headers and an enforced CSP.
+- Auth (email + password, argon2, signed session cookie, rate limits), optional
+  Sign in with Google (`docs/specs/google-sign-in.md`, `GOOGLE_CLIENT_ID` /
+  `GOOGLE_CLIENT_SECRET`; no linking by email), security headers and an
+  enforced CSP.
 - Guide: 5 data-structure lessons with visualisations (`src/content/learn/`).
 - Community (`docs/specs/community.md`): C1 problem discussions, up/down votes,
   difficulty feedback, reports, moderation queue `/mod`, legal page drafts
@@ -52,7 +54,7 @@ Shipped on `main` (see the root `README.md` for details):
 - Deploy tooling: `docs/DEPLOY.md`, generated `docs/supabase/schema.sql` (empty
   project), `docs/supabase/upgrade.sql` (existing database, hash-guarded and
   idempotent) and `docs/supabase/problems*.sql` that can be pasted into the
-  Supabase SQL Editor without any credentials, `/api/health`. Migrations 0000-0008.
+  Supabase SQL Editor without any credentials, `/api/health`. Migrations 0000-0009.
 
 ## 2. Owner decisions (do not re-litigate)
 

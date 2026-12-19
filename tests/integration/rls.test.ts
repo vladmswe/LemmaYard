@@ -32,6 +32,7 @@ const APP_TABLES = [
   "submissions",
   "tags",
   "test_cases",
+  "user_identities",
   "users",
 ];
 

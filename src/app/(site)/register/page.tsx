@@ -5,7 +5,10 @@ import { redirect } from "next/navigation";
 import { WhatYouGetPanel } from "@/components/auth-aside";
 import { AuthCard } from "@/components/auth-card";
 import { AuthForm } from "@/components/auth-form";
+import { GoogleSignInBlock } from "@/components/google-sign-in";
+import { googleErrorMessage } from "@/lib/auth/google";
 import { DEFAULT_REDIRECT, safeRedirectPath } from "@/lib/safe-redirect";
+import { isGoogleSignInEnabled } from "@/server/auth/google/oidc";
 import { getCurrentUser } from "@/server/auth/session";
 
 export const metadata: Metadata = {
@@ -14,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
-  const { next: rawNext } = await searchParams;
+  const { next: rawNext, error } = await searchParams;
   const next = safeRedirectPath(Array.isArray(rawNext) ? rawNext[0] : rawNext);
   if (await getCurrentUser()) redirect(next);
 
@@ -35,6 +38,12 @@ export default async function RegisterPage({ searchParams }: PageProps<"/registe
         </p>
       }
     >
+      {isGoogleSignInEnabled() && (
+        <GoogleSignInBlock
+          next={next === DEFAULT_REDIRECT ? null : next}
+          error={googleErrorMessage(error)}
+        />
+      )}
       <AuthForm mode="register" next={next} />
     </AuthCard>
   );

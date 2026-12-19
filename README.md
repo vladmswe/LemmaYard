@@ -112,7 +112,9 @@ flowchart LR
 Server components read the database directly; mutating route handlers check
 the `Origin` and the JSON body (Zod) first. Auth is a small custom layer:
 argon2id hashes, an HS256 JWT in an httpOnly cookie, user re-read on every
-request (`src/server/auth/`).
+request (`src/server/auth/`). Optional "Continue with Google" (OpenID Connect
+with PKCE, verified with `jose`; `src/server/auth/google/`,
+[spec](docs/specs/google-sign-in.md)) signs into the same session.
 
 **Queue.** There is no Redis: a Run or Submit inserts a `submissions` row with
 `status=queued` and answers `202 {id}`; the browser polls
@@ -292,6 +294,7 @@ production table is in [docs/DEPLOY.md, section 3](docs/DEPLOY.md#3-vercel-envir
 | `COMMUNITY_ENABLED` | `0` | `1` turns on discussions, votes, reports, moderation and the legal pages; `0` hides them (routes 404). |
 | `COMMUNITY_READ_ONLY` | `0` | `1` keeps community pages readable; every community write answers 503. |
 | `CONTACT_EMAIL` | none | Shown on the legal and report pages; required in production with `COMMUNITY_ENABLED=1`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | none | Both set: "Continue with Google" on login/register ([DEPLOY.md section 3a](docs/DEPLOY.md#3a-sign-in-with-google-optional)). |
 
 ## How to add a problem
 
@@ -583,6 +586,12 @@ What exists (details: response headers in
   a dummy hash for unknown emails so timing does not reveal accounts. Session:
   HS256 JWT in the `lemmayard_session` cookie (`HttpOnly`, `SameSite=Lax`,
   `Secure` in production, 7 days), user re-read on every request.
+  Google sign-in: authorization code flow with PKCE, state and nonce in a
+  signed 10-minute cookie, ID token checked against Google's keys (issuer,
+  audience, expiry, nonce, verified email). A Google identity is never linked
+  to an existing account by matching email (LemmaYard does not verify emails
+  at registration); only a signed-in user can link it. Accounts created with
+  Google have no password; password login for them fails like a wrong password.
 - **Requests:** every mutating route requires `Content-Type: application/json`
   and an `Origin` equal to `AUTH_URL`; `?next=` redirects are sanitized.
 - **Limits:** login (10 failed per 15 min per address + email, 30 per address)

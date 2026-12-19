@@ -30,8 +30,9 @@ export async function POST(request: Request) {
   // A DB failure is logged without its SQL params (the email).
   const user = await findUserByEmail(email).catch((error: unknown) => ({ failed: error }) as const);
   if (user && "failed" in user) return internalServerError("auth.login_failed", user.failed);
-  if (!user) {
-    // Same argon2 cost as a wrong password, so timing does not reveal emails.
+  if (!user || user.passwordHash === null) {
+    // Same argon2 cost as a wrong password, so timing reveals neither unknown
+    // emails nor Google-only accounts without a password (AC-GSI-7).
     await verifyDummyPassword(password);
     recordLoginFailure(limitKeys);
     return jsonError(401, INVALID_CREDENTIALS);

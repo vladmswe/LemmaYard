@@ -91,9 +91,13 @@ the `AUTH_URL` note):
 | `COMMUNITY_READ_ONLY` | no | `1` | Incident switch: community pages stay readable, every community write answers 503. Default `0`. |
 | `CONTACT_EMAIL` | with `COMMUNITY_ENABLED=1` | `hello@example.com` | Shown on the legal and report pages. **Required in production when `COMMUNITY_ENABLED=1`**: env validation fails without it. |
 
+| `GOOGLE_CLIENT_ID` | no (with `GOOGLE_CLIENT_SECRET`) | `123456789012-abc….apps.googleusercontent.com` | Sign in with Google (section 3a). Set both Google variables or neither; with both set, `/login` and `/register` show "Continue with Google". |
+| `GOOGLE_CLIENT_SECRET` | no (with `GOOGLE_CLIENT_ID`) | `GOCSPX-…` | The OAuth client's secret. Server-only; never logged. Only one of the two set: env validation fails. |
 | `LEETCODE_CATALOG_ENABLED` | no | `0` | Rooms: automatic LeetCode problems from the committed catalog. Unset or `1`: on. `0` turns the feature off without a code change (takes effect after a redeploy, below); hand-picked LeetCode links keep working. |
 
 Do **not** set `DATABASE_URL_DIRECT` on Vercel; the web app never uses it.
+Never set `GOOGLE_OIDC_BASE_URL` there either: it points Google sign-in at a
+fake test issuer and is rejected in production.
 Do not set `NODE_ENV` or `PORT` either; Vercel manages them. Do not set
 `AUTH_RATE_LIMITS` (login/register limits; `0` is rejected on Vercel).
 
@@ -131,6 +135,67 @@ redeploy: reading still works, writing does not. The moderation queue is at
 project (Settings → Functions → Function Region; e.g. Frankfurt `fra1` for
 Supabase `eu-central-1`). Every page makes several queries; a cross-Atlantic
 round trip on each one makes pages slow and connection timeouts more likely.
+
+## 3a. Sign in with Google (optional)
+
+"Continue with Google" on `/login` and `/register`, and "Link Google account"
+on your own profile (docs/specs/google-sign-in.md). LemmaYard talks to Google
+directly (OpenID Connect, PKCE); Supabase Auth is not involved. Without the two
+variables the button is hidden and `/api/auth/google/*` answers 404.
+
+1. **Apply the migration first.** Google sign-in needs migration
+   `0009_google_sign_in` (table `user_identities`, nullable
+   `users.password_hash`). Supabase → SQL Editor → paste
+   `docs/supabase/upgrade.sql` → Run (safe to re-run; it applies only what is
+   missing), or `DATABASE_URL_DIRECT='<session pooler>' pnpm db:migrate`.
+   Deploying the code before the migration breaks nothing as long as the two
+   Google variables are unset.
+2. Open <https://console.cloud.google.com/> and create a project (top bar →
+   project picker → **New project**, name e.g. "LemmaYard") or select an
+   existing one.
+3. **OAuth consent screen** (APIs & Services → OAuth consent screen, called
+   "Google Auth Platform → Branding / Audience" in the newer console):
+   - User type / Audience: **External**.
+   - App name **LemmaYard**, user support email: your address, developer
+     contact email: your address. Optionally the app home page
+     `https://lemma-yard.vercel.app`.
+   - Scopes (Data access): add `openid`, `.../auth/userinfo.email` and
+     `.../auth/userinfo.profile` (shown as "openid", "email", "profile").
+     These are non-sensitive scopes, so no Google verification is needed.
+   - Publishing status: while it is **Testing**, only the test users you add
+     (Audience → Test users) can sign in. Click **Publish app** (→ "In
+     production") to let everyone sign in.
+4. **Credentials** (APIs & Services → Credentials, or "Clients") → **Create
+   credentials → OAuth client ID**:
+   - Application type: **Web application**, name e.g. "LemmaYard web".
+   - Authorised JavaScript origins: `https://lemma-yard.vercel.app`
+     (and `http://localhost:3000` for local development).
+   - Authorised redirect URIs, exactly (no trailing slash):
+     `https://lemma-yard.vercel.app/api/auth/google/callback`
+     and, for local development, `http://localhost:3000/api/auth/google/callback`
+     (use your `PORT`). If you use a custom domain, add its callback too and
+     set `AUTH_URL` to that domain: the app sends
+     `<AUTH_URL origin>/api/auth/google/callback`, and Google refuses any URI
+     not on this list (`redirect_uri_mismatch`).
+   - **Create**, then copy the **Client ID** and the **Client secret** (the
+     secret is shown in full only now; download the JSON if you like, never
+     commit it).
+5. Vercel → Project → Settings → Environment Variables → add
+   `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for **Production** (mark the
+   secret as Sensitive). Preview deployments have other URLs, which are not
+   registered redirect URIs, so leave the variables out of Preview.
+6. **Redeploy** (Deployments → ⋯ on the latest → Redeploy).
+7. Test: open `/login` in a private window → **Continue with Google** → pick
+   an account → you land on `/problems` signed in, with a username made from
+   the email's local part. Your existing password account: log in with the
+   password, open your profile (account menu → Profile) → **Link Google
+   account**. Signing in with Google for an email that already has a password
+   account (without linking) is refused on purpose: LemmaYard never verified
+   that email, so the message asks to log in with the password and link
+   instead.
+
+To turn it off, delete both variables and redeploy; Google-only accounts then
+cannot log in until it is on again (they have no password).
 
 ## 4. TLS (`DATABASE_SSL`)
 
