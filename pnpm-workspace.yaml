@@ -2,3 +2,7 @@ allowBuilds:
   esbuild: false
   sharp: false
   unrs-resolver: false
+overrides:
+  # monaco-editor 0.57.0 pins dompurify 3.4.15, which has published XSS
+  # advisories (SAFE_FOR_TEMPLATES / IN_PLACE bypasses) fixed in 3.5.x.
+  dompurify: ^3.5.1
