@@ -24,14 +24,25 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
-import { POST as runRoute } from "@/app/api/problems/[slug]/run/route";
-import { POST as submitRoute } from "@/app/api/problems/[slug]/submit/route";
-import { GET as getRoute } from "@/app/api/submissions/[id]/route";
+// A pass-through spy: which drains the routes schedule (a no-op here, the test env judges with docker).
+const judgeRunner = vi.hoisted(() => ({ scheduleJudge: vi.fn() }));
+vi.mock("@/server/judge-runner", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("@/server/judge-runner")>();
+  judgeRunner.scheduleJudge.mockImplementation(mod.scheduleJudge);
+  return { ...mod, scheduleJudge: judgeRunner.scheduleJudge };
+});
+
+import { maxDuration as runMaxDuration, POST as runRoute } from "@/app/api/problems/[slug]/run/route";
+import { maxDuration as submitMaxDuration, POST as submitRoute } from "@/app/api/problems/[slug]/submit/route";
+import { GET as getRoute, maxDuration as getMaxDuration } from "@/app/api/submissions/[id]/route";
 import type { SubmissionDto } from "@/lib/submission-dto";
 import { SESSION_COOKIE } from "@/server/auth/cookie";
 import { signSessionToken } from "@/server/auth/token";
 import { getEnv } from "@/server/env";
+import { CLAIM_WINDOW_MS } from "@/server/judge-runner";
 import { insertWithLimits } from "@/server/submissions/create";
+
+import { SANDBOX_CALL_TIMEOUT_MS, VM_LANGUAGES } from "../../worker/vercel-sandbox-executor";
 
 import {
   closeTestDb,
@@ -93,8 +104,21 @@ beforeEach(async () => {
   await createTestCases(problem.id, 5, { input: { nums: [1, 2], target: 3 }, expected: [0, 1] });
   user = await createUser();
   await signIn(user.id);
+  judgeRunner.scheduleJudge.mockClear();
 });
 afterAll(closeTestDb);
+
+describe("function time limit for the in-process judge (JUDGE_EXECUTOR=vercel-sandbox)", () => {
+  it("every route that schedules a drain declares maxDuration 300 s, enough for the claim window plus one job", () => {
+    expect([runMaxDuration, submitMaxDuration, getMaxDuration]).toEqual([300, 300, 300]);
+    // Worst case of the last claimed job: every platform call at its bound,
+    // the full wall budget (3 s + cap + compile allowance) and the 5 s kill grace.
+    const calls = Object.values(SANDBOX_CALL_TIMEOUT_MS).reduce((a, b) => a + b, 0);
+    const compile = Math.max(...Object.values(VM_LANGUAGES).map((l) => l.compileAllowanceMs));
+    const job = calls + 3000 + env.WALL_CAP_MS + compile + 5000;
+    expect(CLAIM_WINDOW_MS + job).toBeLessThan(300_000);
+  });
+});
 
 describe("rejections create no rows (AC-M5-7)", () => {
   const ok = { language: "python", code: CODE };
@@ -254,10 +278,15 @@ describe("limits → 429 + Retry-After, no rows", () => {
       expect((await res.json()).error).toMatch(/in progress/);
     }
     expect(await rowCount()).toBe(2);
+    // Rows stuck `running` (killed function) must not lock the user out until
+    // someone else's drain: each rejection schedules a forced (rate-limited) sweep.
+    expect(judgeRunner.scheduleJudge.mock.calls).toEqual([[{ forceSweep: true }], [{ forceSweep: true }]]);
     // Another user is not affected.
     const other = await createUser();
     await signIn(other.id);
+    judgeRunner.scheduleJudge.mockClear();
     expect((await call("submit", "two-sum", { language: "python", code: CODE })).status).toBe(202);
+    expect(judgeRunner.scheduleJudge.mock.calls).toEqual([[]]);
   });
 
   async function finished(kind: Kind, ageSec: number) {
@@ -283,6 +312,8 @@ describe("limits → 429 + Retry-After, no rows", () => {
     expect(retry).toBeGreaterThanOrEqual(9);
     expect(retry).toBeLessThanOrEqual(11);
     expect(await rowCount()).toBe(before);
+    // The rate limit is not about stuck rows: no forced sweep.
+    expect(judgeRunner.scheduleJudge).not.toHaveBeenCalled();
 
     // Runs have their own budget.
     expect((await call("run", "two-sum", { language: "python", code: CODE })).status).toBe(202);
