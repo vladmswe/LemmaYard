@@ -60,7 +60,7 @@ blocks all raise an alarm. Return `0` if no block raises an alarm, or if
 - `0 <= load[i] <= 10^6`
 - `1 <= k <= 10^5`
 - `0 <= limit <= 10^11`
-$ly$, $ly${"name":"longestAlarmStreak","params":[{"name":"load","type":"int[]"},{"name":"k","type":"int"},{"name":"limit","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1290, $ly${"python","javascript"}$ly$, $ly${"limit"}$ly$)
+$ly$, $ly${"name":"longestAlarmStreak","params":[{"name":"load","type":"int[]"},{"name":"k","type":"int"},{"name":"limit","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1290, $ly${"python","javascript","java"}$ly$, $ly${"limit"}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -341,7 +341,7 @@ For an empty list return `[0, 0]`.
 - `0 <= words.length <= 10^4`
 - `1 <= words[i].length <= 20`
 - `words[i]` contains only lowercase English letters.
-$ly$, $ly${"name":"anagramFamilies","params":[{"name":"words","type":"string[]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1310, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"anagramFamilies","params":[{"name":"words","type":"string[]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1310, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -622,7 +622,7 @@ Return the largest number of talks the visitor can attend completely.
 - `talks[i].length == 2`
 - `0 <= start <= 10^9`
 - `1 <= duration <= 10^9`
-$ly$, $ly${"name":"maxTalks","params":[{"name":"talks","type":"int[][]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1440, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"maxTalks","params":[{"name":"talks","type":"int[][]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1440, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -904,7 +904,7 @@ counted separately even when they read the same.
 ## Notes
 
 The answer can be larger than `2^31`, but it always fits in a 64-bit integer.
-$ly$, $ly${"name":"countBalanced","params":[{"name":"votes","type":"string"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1610, $ly${"python","javascript"}$ly$, $ly${"return"}$ly$)
+$ly$, $ly${"name":"countBalanced","params":[{"name":"votes","type":"string"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1610, $ly${"python","javascript","java"}$ly$, $ly${"return"}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -1164,7 +1164,7 @@ included). Return these counts as an array with one value per building.
 
 Checking outward from every building takes quadratic time on a long row of
 equal heights. Aim for a solution that is linear or close to it.
-$ly$, $ly${"name":"bannerWidths","params":[{"name":"heights","type":"int[]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1780, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"bannerWidths","params":[{"name":"heights","type":"int[]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1780, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",

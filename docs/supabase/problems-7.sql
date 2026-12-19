@@ -64,7 +64,7 @@ array.
 - `rules[i].length == 2`, `0 <= rules[i][0], rules[i][1] < n`,
   `rules[i][0] != rules[i][1]`
 - The same rule may appear more than once.
-$ly$, $ly${"name":"taskOrder","params":[{"name":"n","type":"int"},{"name":"rules","type":"int[][]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1850, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"taskOrder","params":[{"name":"n","type":"int"},{"name":"rules","type":"int[][]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1850, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -355,7 +355,7 @@ return that total. Picking no trees at all is allowed and gives `0`.
 ## Notes
 
 With `gap = 0` any set of trees may be picked.
-$ly$, $ly${"name":"spacedHarvest","params":[{"name":"yields","type":"int[]"},{"name":"gap","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1570, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"spacedHarvest","params":[{"name":"yields","type":"int[]"},{"name":"gap","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1570, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -613,7 +613,7 @@ unchanged.
 
 - `0 <= text.length <= 10^5`
 - `text` contains only lowercase English letters.
-$ly$, $ly${"name":"squeeze","params":[{"name":"text","type":"string"}],"returns":"string"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1180, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"squeeze","params":[{"name":"text","type":"string"}],"returns":"string"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1180, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -900,7 +900,7 @@ Return the smallest total toll the courier has to pay to get from depot
 - `0 <= toll <= 10^6`
 - `0 <= passes <= 10`
 - `0 <= source, target < n`
-$ly$, $ly${"name":"cheapestRoute","params":[{"name":"n","type":"int"},{"name":"roads","type":"int[][]"},{"name":"passes","type":"int"},{"name":"source","type":"int"},{"name":"target","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 2040, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"cheapestRoute","params":[{"name":"n","type":"int"},{"name":"roads","type":"int[][]"},{"name":"passes","type":"int"},{"name":"source","type":"int"},{"name":"target","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 2040, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",

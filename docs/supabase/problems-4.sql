@@ -71,7 +71,7 @@ Return that count modulo `1000000007`. If `start` equals `goal` the answer is
 
 The number of shortest routes can grow exponentially, so listing them one by
 one is hopeless.
-$ly$, $ly${"name":"countShortestLadders","params":[{"name":"start","type":"string"},{"name":"goal","type":"string"},{"name":"words","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1960, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"countShortestLadders","params":[{"name":"start","type":"string"},{"name":"goal","type":"string"},{"name":"words","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1960, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -330,7 +330,7 @@ the map has no land, return `0`.
 - `1 <= grid.length <= 150`
 - `1 <= grid[i].length <= 150`, and all rows have the same length
 - `grid[i][j]` is `'#'` or `'.'`
-$ly$, $ly${"name":"coastline","params":[{"name":"grid","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1540, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"coastline","params":[{"name":"grid","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1540, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -726,7 +726,7 @@ Return how many lucky tickets the office prints.
 ## Notes
 
 The digit sum of `0` is `0`, which is divisible by every `k`.
-$ly$, $ly${"name":"countLucky","params":[{"name":"lo","type":"int"},{"name":"hi","type":"int"},{"name":"k","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1090, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"countLucky","params":[{"name":"lo","type":"int"},{"name":"hi","type":"int"},{"name":"k","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1090, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",

@@ -25,7 +25,7 @@ Shipped on `main` (see the root `README.md` for details):
   Python and JavaScript, about 180-240 seeded generated tests each for the 30 newest),
   author ratings 1050-2150, tags, problem list, editor (Monaco), Run / Submit
   with per-test results. Languages: Python, JavaScript and Java (Java only on
-  problems with a verified `solution.java`: the 20 oldest so far).
+  problems with a verified `solution.java`: currently all 50).
 - Judge: Docker sandbox per submission (default for dev/CI) and a Vercel Sandbox
   microVM executor for production (`JUDGE_EXECUTOR=vercel-sandbox`,
   `docs/specs/judge-prod.md`). Protocol: stdin JSON, nonce frames, verdict
@@ -253,7 +253,6 @@ host for that run; deploys happen through Git pushes to `main`.
 2a. Owner review of `src/server/leetcode/overlay.json`: the tags and difficulty
    there are agent estimates (about 3-6% wrong tags overall, more for the newest
    contests); mark checked entries `"tagsSource": "owner"`; flag premium problems.
-   Write `solution.java` for the 30 newer problems so Java is offered everywhere.
 3. Community: C3 interview-experience forum with "add to my study plan" (plan in
    `docs/specs/community.md`), C4 full moderation + notifications + data
    export/account deletion, C5 profiles/search/lesson comments/room discussion.

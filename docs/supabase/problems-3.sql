@@ -121,7 +121,7 @@ line (`0` when it has no brackets at all). Otherwise return `-1`.
 
 `"f(a[i], {b: 2})"` has nesting depth 2: inside `[i]` and inside `{b: 2}`
 two brackets are open.
-$ly$, $ly${"name":"deepestNesting","params":[{"name":"text","type":"string"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1370, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"deepestNesting","params":[{"name":"text","type":"string"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1370, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -409,7 +409,7 @@ machine `k` finishes its last job, or `0` if machine `k` never gets a job.
 - `1 <= servers <= 10^4`
 - `0 <= jobs.length <= 10^5`
 - `1 <= jobs[i] <= 10^4`
-$ly$, $ly${"name":"serverFinishTimes","params":[{"name":"servers","type":"int"},{"name":"jobs","type":"int[]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1670, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"serverFinishTimes","params":[{"name":"servers","type":"int"},{"name":"jobs","type":"int[]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1670, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -713,7 +713,7 @@ Return the number of index pairs `(i, j)` with `i < j` such that `nums[i]` and
 
 Comparing every pair takes quadratic time, which is too slow for the largest
 inputs.
-$ly$, $ly${"name":"countEvenXorPairs","params":[{"name":"nums","type":"int[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1510, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"countEvenXorPairs","params":[{"name":"nums","type":"int[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1510, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -953,7 +953,7 @@ ends up **below zero**. If the balance never drops below zero, return `0`.
 ## Notes
 
 A balance of exactly zero is not an overdraft.
-$ly$, $ly${"name":"firstOverdraft","params":[{"name":"start","type":"int"},{"name":"changes","type":"int[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1130, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"firstOverdraft","params":[{"name":"start","type":"int"},{"name":"changes","type":"int[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1130, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -1275,7 +1275,7 @@ club. Return the recorded sizes, one per friendship, in order.
 
 The same friendship may be listed more than once, two students may become
 friends after they are already in the same club, and `a` may equal `b`.
-$ly$, $ly${"name":"largestClubAfterEach","params":[{"name":"n","type":"int"},{"name":"friendships","type":"int[][]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1700, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"largestClubAfterEach","params":[{"name":"n","type":"int"},{"name":"friendships","type":"int[][]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1700, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -1524,7 +1524,7 @@ some square holds a queen in one and not in the other.
 - `1 <= n <= 10`
 - `board.length == n` and `board[r].length == n`
 - `board[r][c]` is `'.'` or `'x'`
-$ly$, $ly${"name":"countQueenLayouts","params":[{"name":"board","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1930, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"countQueenLayouts","params":[{"name":"board","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1930, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -1849,7 +1849,7 @@ Return the smallest number of moves that takes the knight from `'S'` to
 - `1 <= board[i].length <= 150`, and all rows have the same length
 - `board` contains exactly one `'S'` and exactly one `'T'`; every other
   character is `'.'` or `'#'`
-$ly$, $ly${"name":"knightMoves","params":[{"name":"board","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1640, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"knightMoves","params":[{"name":"board","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1640, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",

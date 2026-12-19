@@ -77,7 +77,7 @@ towns tie, choose the smallest town number.
 Computing every total from scratch is too slow for the largest inputs. The
 road network can be a single long chain, so a deeply recursive walk may run
 out of stack.
-$ly$, $ly${"name":"bestHub","params":[{"name":"parent","type":"int[]"},{"name":"population","type":"int[]"},{"name":"roadLength","type":"int[]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 2130, $ly${"python","javascript"}$ly$, $ly${"return"}$ly$)
+$ly$, $ly${"name":"bestHub","params":[{"name":"parent","type":"int[]"},{"name":"population","type":"int[]"},{"name":"roadLength","type":"int[]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 2130, $ly${"python","javascript","java"}$ly$, $ly${"return"}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -439,7 +439,7 @@ the earliest moment at which that many players are online. Return them as
 
 Only integer moments matter: the number of online players changes only at
 login and logout times.
-$ly$, $ly${"name":"busiestMoment","params":[{"name":"sessions","type":"int[][]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1480, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"busiestMoment","params":[{"name":"sessions","type":"int[][]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1480, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -696,7 +696,7 @@ Return the length of the shortest possible run.
 
 Trying every order of the checkpoints takes `11!` steps for the largest
 input.
-$ly$, $ly${"name":"shortestTour","params":[{"name":"points","type":"int[][]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 2080, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"shortestTour","params":[{"name":"points","type":"int[][]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 2080, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",

@@ -56,7 +56,7 @@ given. A query with `lo > hi` describes an empty range, so its answer is `0`.
 - `0 <= queries.length <= 10^4`
 - `queries[j].length == 2`
 - `-10^9 <= values[i], queries[j][0], queries[j][1] <= 10^9`
-$ly$, $ly${"name":"countInRanges","params":[{"name":"values","type":"int[]"},{"name":"queries","type":"int[][]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1340, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"countInRanges","params":[{"name":"values","type":"int[]"},{"name":"queries","type":"int[][]"}],"returns":"int[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1340, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -318,7 +318,7 @@ Return the number of upset pairs.
 - `gap` can be negative: with `gap = -1` every pair with
   `ratings[i] >= ratings[j]` counts.
 - Checking every pair takes quadratic time.
-$ly$, $ly${"name":"countUpsets","params":[{"name":"ratings","type":"int[]"},{"name":"gap","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1900, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"countUpsets","params":[{"name":"ratings","type":"int[]"},{"name":"gap","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1900, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -642,7 +642,7 @@ written backwards.
 The same word may appear several times; every pair of positions counts
 separately. A palindrome forms a pair with each other copy of itself, but
 never with its own position.
-$ly$, $ly${"name":"countTwinPairs","params":[{"name":"words","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1230, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"countTwinPairs","params":[{"name":"words","type":"string[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1230, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -924,7 +924,7 @@ spikes. Return the number of spikes.
 
 With `margin = 0` a spike is simply a reading strictly larger than both
 neighbours; a flat top such as `1, 5, 5, 1` has no spike.
-$ly$, $ly${"name":"countSpikes","params":[{"name":"readings","type":"int[]"},{"name":"margin","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1060, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"countSpikes","params":[{"name":"readings","type":"int[]"},{"name":"margin","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1060, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -1147,7 +1147,7 @@ return `0`.
 
 - `0 <= genres.length <= 10^5`
 - `1 <= genres[i] <= 10^9`
-$ly$, $ly${"name":"shortestFullSegment","params":[{"name":"genres","type":"int[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1730, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"shortestFullSegment","params":[{"name":"genres","type":"int[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1730, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",

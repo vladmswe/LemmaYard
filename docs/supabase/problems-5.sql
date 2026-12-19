@@ -119,7 +119,7 @@ cost of doing so. A row with zero or one pile needs no merges and costs `0`.
 ## Notes
 
 Always merging the lightest neighbouring pair is not optimal.
-$ly$, $ly${"name":"mergeCost","params":[{"name":"piles","type":"int[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1990, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"mergeCost","params":[{"name":"piles","type":"int[]"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1990, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -374,7 +374,7 @@ than two items), return `-1`.
 ## Notes
 
 Trying every pair takes quadratic time.
-$ly$, $ly${"name":"bestPairSum","params":[{"name":"prices","type":"int[]"},{"name":"cap","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1400, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"bestPairSum","params":[{"name":"prices","type":"int[]"},{"name":"cap","type":"int"}],"returns":"int"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1400, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
@@ -721,7 +721,7 @@ Return the suggestions in the same order as `prefixes`. The empty prefix
 ## Notes
 
 Scanning the whole log for every prefix is too slow for the largest inputs.
-$ly$, $ly${"name":"favorites","params":[{"name":"searches","type":"string[]"},{"name":"prefixes","type":"string[]"}],"returns":"string[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1820, $ly${"python","javascript"}$ly$, $ly${}$ly$)
+$ly$, $ly${"name":"favorites","params":[{"name":"searches","type":"string[]"},{"name":"prefixes","type":"string[]"}],"returns":"string[]"}$ly$::jsonb, $ly${"mode":"exact"}$ly$::jsonb, 2000, 256, TRUE, 1820, $ly${"python","javascript","java"}$ly$, $ly${}$ly$)
 ON CONFLICT ("slug") DO UPDATE SET
   "number" = EXCLUDED."number",
   "slug" = EXCLUDED."slug",
