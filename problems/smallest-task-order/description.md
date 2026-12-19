@@ -19,8 +19,3 @@ array.
 - `rules[i].length == 2`, `0 <= rules[i][0], rules[i][1] < n`,
   `rules[i][0] != rules[i][1]`
 - The same rule may appear more than once.
-
-## Notes
-
-Always starting the smallest job that is already allowed gives the answer;
-keep the allowed jobs in a structure that hands out the smallest one quickly.

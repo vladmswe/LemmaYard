@@ -21,5 +21,3 @@ Return the suggestions in the same order as `prefixes`. The empty prefix
 ## Notes
 
 Scanning the whole log for every prefix is too slow for the largest inputs.
-Preparing the answer for every possible prefix once lets each lookup take
-time proportional to the prefix length.

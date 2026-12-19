@@ -50,7 +50,11 @@ def main():
     cases.append((big(1500, 1500, 1000), False))
     cases.append((big(500, 500, B), False))
     cases.append(({"values": [7] * 1500, "queries": [[7, 7], [6, 8], [8, 6]] * 100}, False))
-    write_tests(SLUG, cases, ref, brute, brute_ok=lambda inp: True)
+    # The largest sizes (small values keep the file small). A full scan per
+    # query is 5 * 10^8 steps: too slow in Python, while a tight JavaScript
+    # loop can still pass, so the stated limits stop here.
+    cases.append((big(5 * 10**4, 10**4, 1000), False))
+    write_tests(SLUG, cases, ref, brute, brute_ok=lambda inp: len(inp["values"]) * len(inp["queries"]) <= 10**7)
 
 
 if __name__ == "__main__":

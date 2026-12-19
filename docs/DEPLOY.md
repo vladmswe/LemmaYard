@@ -258,14 +258,14 @@ database with two generated SQL files instead of section 5. In Supabase open
 
 1. Paste the whole of [`docs/supabase/schema.sql`](supabase/schema.sql) and
    press **Run**. The result lists every table with `rls = true`.
-2. Seed the problems. The catalog is about 4 MB, which may be more than the
+2. Seed the problems. The catalog is about 5.5 MB, which may be more than the
    browser SQL Editor accepts in one paste, so it is also split into parts
-   `docs/supabase/problems-1.sql`, `problems-2.sql`, ... (currently 6, each
+   `docs/supabase/problems-1.sql`, `problems-2.sql`, ... (currently 8, each
    under 800 KB). Open a new query for each part, paste the whole file and
    press **Run**; run every part once, in any order (each part is its own
    transaction, and running one again is harmless). After the last part the
    result shows `published_problems` and `test_cases` with the counts named in
-   the parts' header comment (currently 50 and 6625). If your editor accepts
+   the parts' header comment (currently 50 and 6633). If your editor accepts
    it, the single file [`docs/supabase/problems.sql`](supabase/problems.sql)
    does the same in one run.
 

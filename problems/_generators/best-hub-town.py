@@ -40,6 +40,8 @@ def tree(rng, n, shape="random", max_len=1000, max_pop=1000, zero_pop=0.0):
             p = 0
         elif shape == "caterpillar":
             p = k - 1 if k % 2 or k < 2 else k - 2
+        elif shape == "deep":
+            p = rng.randrange(max(0, k - 3), k)
         else:
             p = rng.randrange(k)
         par[labels[k]] = labels[p]
@@ -76,6 +78,9 @@ def main():
     cases.append((tree(rng, 2000, "chain", 1000, 1000), False))
     cases.append((tree(rng, 1500, "random", 1000, 1000), False))
     cases.append((tree(rng, 1500, "caterpillar", 1, 1), False))
+    # The largest size, deep (thousands of levels): a total per town from
+    # scratch is too slow here.
+    cases.append((tree(rng, 2 * 10**4, "deep", 1000, 1000), False))
     write_tests(SLUG, cases, ref, brute, brute_ok=lambda inp: len(inp["parent"]) <= 3000)
 
 

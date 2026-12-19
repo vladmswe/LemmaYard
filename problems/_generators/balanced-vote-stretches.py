@@ -45,6 +45,10 @@ def main():
     cases.append(({"votes": "A" * 30000}, False))
     cases.append(({"votes": "YN" * 10000}, False))
     cases.append(({"votes": "Y" * 10000 + "N" * 10000}, False))
+    # The largest length: quadratic scans are too slow, and the answer of the
+    # last one is above 2^31 (all abstentions: n(n+1)/2 = 5 000 050 000).
+    cases.append(({"votes": rand_votes(rng, 10**5)}, False))
+    cases.append(({"votes": "A" * 10**5}, False))
     write_tests(SLUG, cases, ref, brute, brute_ok=lambda inp: len(inp["votes"]) <= 200)
 
 

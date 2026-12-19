@@ -18,5 +18,4 @@ Return the number of upset pairs.
 
 - `gap` can be negative: with `gap = -1` every pair with
   `ratings[i] >= ratings[j]` counts.
-- Checking every pair takes quadratic time. For each member, count the
-  matching members on one side with a sorted view of the values seen so far.
+- Checking every pair takes quadratic time.

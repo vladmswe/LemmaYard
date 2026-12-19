@@ -22,6 +22,5 @@ Return that count modulo `1000000007`. If `start` equals `goal` the answer is
 
 ## Notes
 
-The number of shortest routes can grow exponentially, so listing them is
-hopeless. Explore the words level by level from `start` and, for every word,
-add up the number of shortest routes that reach it.
+The number of shortest routes can grow exponentially, so listing them one by
+one is hopeless.
