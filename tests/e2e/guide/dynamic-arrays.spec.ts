@@ -119,10 +119,10 @@ test.describe("S8 console, requests, bundle, server HTML", () => {
   });
 });
 
-test("the practice section falls back to related problems, and each link returns 200", async ({ page, request }) => {
+test("every practice link returns 200", async ({ page, request }) => {
   await page.goto(URL);
-  await expect(page.locator("[data-practice-empty]")).toBeVisible();
+  await expect(page.locator("[data-practice-empty]")).toHaveCount(0);
   const hrefs = await page.locator("[data-practice] a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
-  expect(hrefs.length).toBeGreaterThan(0);
+  expect(hrefs.length).toBe(2);
   for (const href of hrefs) expect((await request.get(href)).status(), href).toBe(200);
 });
