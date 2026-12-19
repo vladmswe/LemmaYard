@@ -20,7 +20,7 @@ there:
 
 | Dialog entry | Host / port / user | Use it as | Where |
 | --- | --- | --- | --- |
-| **Transaction pooler** | `aws-0-<region>.pooler.supabase.com`, port **6543**, user `postgres.<project-ref>` | `DATABASE_URL` | Vercel env vars |
+| **Transaction pooler** | `aws-<n>-<region>.pooler.supabase.com`, port **6543**, user `postgres.<project-ref>` | `DATABASE_URL` | Vercel env vars |
 | **Session pooler** | same pooler host, port **5432**, user `postgres.<project-ref>` | `DATABASE_URL_DIRECT` | Only in your local shell, for migrations and the import |
 
 Do **not** use the **Direct connection** (`db.<project-ref>.supabase.co:5432`):
@@ -29,11 +29,17 @@ Functions nor most home networks can reach it over IPv6. The session pooler
 is IPv4-compatible and behaves like a direct connection (session features,
 long transactions), which is what migrations need.
 
-Example shapes (fake values):
+**Copy the host exactly as the dialog shows it.** The pooler host carries a
+cluster number (`aws-0-…`, `aws-1-…`, …) that differs between projects in the
+same region; a host typed from memory or from an example with the wrong
+cluster fails with `tenant/user postgres.<ref> not found` (or `Tenant or user
+not found`), as if the project did not exist.
+
+Example shapes (fake values; your cluster number and region may differ):
 
 ```
-DATABASE_URL=postgresql://postgres.abcdefghijklmnopqrst:<url-encoded-password>@aws-0-eu-central-1.pooler.supabase.com:6543/postgres
-DATABASE_URL_DIRECT=postgresql://postgres.abcdefghijklmnopqrst:<url-encoded-password>@aws-0-eu-central-1.pooler.supabase.com:5432/postgres
+DATABASE_URL=postgresql://postgres.abcdefghijklmnopqrst:<url-encoded-password>@aws-1-eu-central-1.pooler.supabase.com:6543/postgres
+DATABASE_URL_DIRECT=postgresql://postgres.abcdefghijklmnopqrst:<url-encoded-password>@aws-1-eu-central-1.pooler.supabase.com:5432/postgres
 ```
 
 The dialog shows `[YOUR-PASSWORD]` in place of the password: replace the whole
@@ -70,7 +76,7 @@ the `AUTH_URL` note):
 
 | Name | Required | Example shape | Notes |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | yes | `postgresql://postgres.<ref>:<pw>@aws-0-<region>.pooler.supabase.com:6543/postgres` | Transaction pooler, port 6543. |
+| `DATABASE_URL` | yes | `postgresql://postgres.<ref>:<pw>@aws-<n>-<region>.pooler.supabase.com:6543/postgres` | Transaction pooler, port 6543. Copy the host exactly from **Connect** (the cluster number `<n>` differs per project). |
 | `AUTH_SECRET` | yes | 44 random base64 characters | At least 32 characters, or every request that reads the session fails. The `.env.example` placeholder, values containing "change-me" and values with fewer than 12 distinct characters are rejected in production. |
 | `AUTH_URL` | yes | `https://lemma-yard.vercel.app` | Must equal the origin the browser shows (scheme + host, no path). A trailing slash is fine. If unset on Vercel, the app uses `https://<VERCEL_PROJECT_PRODUCTION_URL>` (the production domain Vercel exposes), but set it explicitly. Values are trimmed, so a pasted trailing space or newline is harmless. If it differs (e.g. you open the site on a custom domain or a preview URL), every POST (register, login, logout) answers **403**. |
 | `DATABASE_SSL` | no | `no-verify` | `disable`, `require` or `no-verify`; see section 4. |
@@ -163,8 +169,8 @@ committed file. A leading space keeps the command out of zsh/bash history when
 `HIST_IGNORE_SPACE` / `HISTCONTROL=ignorespace` is on.
 
 ```bash
- export DATABASE_URL_DIRECT='postgresql://postgres.<ref>:<url-encoded-password>@aws-0-<region>.pooler.supabase.com:5432/postgres'
-pnpm db:migrate     # prints "Applying migrations to aws-0-<region>.pooler.supabase.com:5432/postgres"
+ export DATABASE_URL_DIRECT='postgresql://postgres.<ref>:<url-encoded-password>@aws-<n>-<region>.pooler.supabase.com:5432/postgres'
+pnpm db:migrate     # prints "Applying migrations to aws-<n>-<region>.pooler.supabase.com:5432/postgres"
 pnpm problems:import
 unset DATABASE_URL_DIRECT
 ```
@@ -397,5 +403,6 @@ them. When it comes back it judges them and its sweep marks rows left
 | `too many connections` / `Max client connections reached` / `MaxClientsInSessionMode` | Vercel is using the session pooler (5432) or the direct host, or `DATABASE_POOL_MAX` is large | Use the **transaction** pooler (6543) for `DATABASE_URL`; keep `DATABASE_POOL_MAX` small (1–3). |
 | `prepared statement "..." already exists` / `does not exist` | Named prepared statements through a transaction pooler (the app does not use them), or a pooler URL used with a client that does | Use the transaction-pooler URL exactly as copied (port 6543); do not add `?pgbouncer=...` or other client options; report it if it persists. |
 | `ENOTFOUND db.<ref>.supabase.co` or `ENETUNREACH` on migrate | Direct host is IPv6-only | Use the session pooler string for `DATABASE_URL_DIRECT`. |
+| `tenant/user postgres.<ref> not found` / `Tenant or user not found` (`XX000`), e.g. in the `health.db_down` log line | Wrong pooler host: the cluster number in `aws-<n>-<region>.pooler.supabase.com` (or the region) does not match the project, or the project is paused | Copy the **Transaction pooler** string again from **Connect** (host exactly as shown); set it as `DATABASE_URL`; redeploy. Restore the project if it is paused. |
 | `password authentication failed for user "postgres"` | User must be `postgres.<project-ref>` on the pooler, or the password is wrong / not encoded | Copy the string from the Connect dialog again. |
 | Pages slow, `timeout exceeded when trying to connect` | Functions and database in different regions, or the Supabase project is paused (free tier pauses after inactivity) | Same region (section 3); restore the project in Supabase. |
