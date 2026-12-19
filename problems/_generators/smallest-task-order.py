@@ -54,6 +54,25 @@ def dag_rules(rng, n, m, cycle=False):
     return rules
 
 
+def blocked_rules(rng, n, m, size):
+    """Jobs in blocks of `size` consecutive numbers, highest block first. Every
+    job of a block comes before a gate job of the next block, which comes
+    before the rest of that block; random rules between blocks fill up to `m`.
+    Only high-numbered jobs are free early, so the smallest free job is never
+    near the front of the numbering."""
+    blocks = [list(range(hi, max(hi - size, -1), -1)) for hi in range(n - 1, -1, -size)]
+    gates = [rng.choice(b) for b in blocks]
+    rules = []
+    for k in range(1, len(blocks)):
+        rules += [[x, gates[k]] for x in blocks[k - 1]]
+        rules += [[gates[k], y] for y in blocks[k] if y != gates[k]]
+    while len(rules) < m:
+        i, j = sorted(rng.sample(range(len(blocks)), 2))
+        rules.append([rng.choice(blocks[i]), rng.choice(blocks[j])])
+    rng.shuffle(rules)
+    return rules
+
+
 def rand_case(rng, max_n=7):
     n = rng.randint(1, max_n)
     m = rng.randint(0, n * 2)
@@ -88,6 +107,8 @@ def main():
     n = 2000
     cases.append(({"n": n, "rules": dag_rules(rng, n, 1500, cycle=True)}, False))
     cases.append(({"n": 10000, "rules": [[9999, 0], [0, 9999]]}, False))
+    # The largest sizes: n = 10^4 jobs and 2 * 10^4 rules.
+    cases.append(({"n": 10**4, "rules": blocked_rules(rng, 10**4, 2 * 10**4, 40)}, False))
     write_tests(SLUG, cases, ref, check, brute_ok=lambda inp: inp["n"] <= 40)
 
 

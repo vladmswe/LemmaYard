@@ -8,12 +8,7 @@ given. A query with `lo > hi` describes an empty range, so its answer is `0`.
 
 ## Constraints
 
-- `0 <= values.length <= 10^5`
-- `0 <= queries.length <= 10^5`
+- `0 <= values.length <= 5 * 10^4`
+- `0 <= queries.length <= 10^4`
 - `queries[j].length == 2`
 - `-10^9 <= values[i], queries[j][0], queries[j][1] <= 10^9`
-
-## Notes
-
-Answering each query by scanning the whole archive is too slow for the
-largest inputs.
