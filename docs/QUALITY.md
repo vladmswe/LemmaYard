@@ -174,6 +174,19 @@ finding), ⚠️ partly passed or not fully verified.
 
 <!-- audit results are appended below -->
 
+### Re-verification · 2026-12-19 · production `00fcbcb`
+
+Fixes from audit 1, deployed and checked on production (headless Chromium):
+
+| Item | Status | Evidence |
+|---|---|---|
+| QA-2 | ✅ (partly) | Coarse pointer at 390 px: chips 34 px and segmented 36 px visible, hit area ±21 px from the centre lands on the control (44 px). Footer list links stay 40 px below 961 px (rows touch), wrapped chip rows 42 px; header nav links untouched (header files are owned by another task). |
+| QA-4 | ✅ | `/problems/two-sum`: tabs + bottom bar at 768 and 900 px, split from 961 px, no horizontal scroll. |
+| QA-15 | ✅ | `.site-header` computed `backdrop-filter: saturate(1.4) blur(14px)`; text under the header is blurred in the screenshot. |
+| QA-28 | ✅ | The 10 guide fixes are live (dynamic-arrays snippet reads `a[0]` before `pop()`, own practice lists on dynamic arrays and queues, corrected wording in arrays, stacks, queues, complexity basics). |
+
+Still open: QA-7, QA-27, QA-29, QA-36, QA-37 (routed to the tasks that own those files), QA-13 / QA-20 / QA-35 rely on e2e only.
+
 ### Audit 1 · 2026-12-19 · production `b6d79ae` + local build `f780d42`
 
 Scope: production (logged out) `/`, `/problems` (+ empty search), three
