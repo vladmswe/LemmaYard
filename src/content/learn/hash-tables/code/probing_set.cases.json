@@ -1,0 +1,108 @@
+{
+  "kind": "class",
+  "entry": {
+    "python": "LinearProbingSet",
+    "javascript": "LinearProbingSet"
+  },
+  "methods": {
+    "add": {
+      "python": "add",
+      "javascript": "add"
+    },
+    "find": {
+      "python": "contains",
+      "javascript": "has"
+    },
+    "remove": {
+      "python": "remove",
+      "javascript": "remove"
+    },
+    "slots": {
+      "python": "slots_view",
+      "javascript": "slotsView"
+    }
+  },
+  "cases": [
+    {
+      "name": "default: a cluster at slot 2, a tombstone, a wrap",
+      "ops": [
+        ["add", 10],
+        ["add", 18],
+        ["add", 26],
+        ["remove", 18],
+        ["find", 26],
+        ["add", 7],
+        ["add", 15],
+        ["find", 34],
+        ["slots"]
+      ],
+      "expected": [true, true, true, true, true, true, true, false, [15, null, 10, "del", 26, null, null, 7]]
+    },
+    {
+      "name": "add reuses the first tombstone after checking the key is not further on",
+      "ops": [["add", 4], ["add", 12], ["add", 20], ["remove", 12], ["add", 20], ["add", 28], ["slots"], ["find", 28]],
+      "expected": [true, true, true, true, false, true, [null, null, null, null, 4, 28, 20, null], true]
+    },
+    {
+      "name": "adding a key twice returns false",
+      "ops": [["add", 5], ["add", 13], ["add", 5], ["slots"]],
+      "expected": [true, true, false, [null, null, null, null, null, 5, 13, null]]
+    },
+    {
+      "name": "a full table raises on add",
+      "ops": [
+        ["add", 1],
+        ["add", 9],
+        ["add", 17],
+        ["add", 25],
+        ["add", 33],
+        ["add", 41],
+        ["add", 49],
+        ["add", 57],
+        ["add", 65],
+        ["find", 73],
+        ["find", 57],
+        ["slots"]
+      ],
+      "expected": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        {
+          "$error": true
+        },
+        false,
+        true,
+        [57, 1, 9, 17, 25, 33, 41, 49]
+      ]
+    },
+    {
+      "name": "find and remove stop at an empty slot",
+      "ops": [["add", 3], ["find", 11], ["remove", 11], ["remove", 3], ["find", 3], ["slots"]],
+      "expected": [true, false, false, true, false, [null, null, null, "del", null, null, null, null]]
+    },
+    {
+      "name": "a table of keys and tombstones: find probes every slot",
+      "ops": [
+        ["add", 0],
+        ["add", 1],
+        ["add", 2],
+        ["add", 3],
+        ["add", 4],
+        ["add", 5],
+        ["add", 6],
+        ["add", 7],
+        ["remove", 0],
+        ["find", 8],
+        ["add", 8],
+        ["slots"]
+      ],
+      "expected": [true, true, true, true, true, true, true, true, true, false, true, [8, 1, 2, 3, 4, 5, 6, 7]]
+    }
+  ]
+}

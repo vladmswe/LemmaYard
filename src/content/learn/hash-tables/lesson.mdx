@@ -1,14 +1,200 @@
-This lesson is being written.
+import { hashChain, hashProbe, hashResize } from "@/components/guide/viz/hash/defs";
 
-{/* Required h2 headings, in this order (PLAN-GUIDE 1.3):
 ## Why it exists
+
+A library app has a million members. Someone scans a card, and the app must answer "is this card number
+valid?" before the gate opens. A sorted array with binary search needs about twenty comparisons. A plain
+list needs up to a million. The gate should not wait for either.
+
+A <Term id="hash-table">hash table</Term> answers in a small, constant number of steps on average, no
+matter how many keys it holds. It does that by computing where a key must be, instead of searching for it.
+Its reason to exist fits in one line: find, add and remove by key in O(1) on average.
+
+That makes it the most used structure after the array. Python's `dict` and `set`, JavaScript's `Map`, `Set`
+and plain objects, database indexes, caches and compilers' symbol tables are all hash tables. Whenever a
+solution says "remember what you have seen", a hash table is usually doing the remembering.
+
 ## Mental model
-<operation sections>
+
+Picture a cloakroom with numbered hooks. Instead of searching every hook for your coat, the attendant
+works out your hook from your ticket, walks straight there and looks only at that hook.
+
+A hash table is an array of m <Term id="bucket">buckets</Term> plus a rule that turns a key into a bucket
+index. That rule has two parts. A <Term id="hash-function">hash function</Term> turns the key into a
+number, and the table reduces that number to an index, often with the remainder: bucket = hash(key) mod m.
+In this lesson the keys are small whole numbers and the hash of a number is the number itself, so key k
+lives in bucket k mod m. Python does the same for small integers: `hash(42)` is 42.
+
+There is one rule a hash function must never break: equal keys get equal hashes. Otherwise you would put a
+key in one bucket and look for it in another.
+
+A set stores only keys. A map stores a value next to each key, such as a name next to a card number. Both
+work the same way, because the value simply travels with its key, so we draw a set.
+
+Different keys will sometimes land in the same bucket. That is a <Term id="collision">collision</Term>,
+and it is not a bug: with more possible keys than buckets, collisions cannot be avoided. Every hash table
+is defined by how it handles them.
+
+## Hashing into buckets
+
+The simplest answer is <Term id="separate-chaining">separate chaining</Term>: every bucket holds a short
+list, a chain, of all keys that hash to it. To find a key, hash it, go to its bucket and compare the key
+with each key in that chain. Only that chain can hold it, so no other bucket is ever searched.
+
+- add hashes the key, walks the chain to make sure the key is not there yet, then appends it.
+- find walks the chain and stops at the first equal key, or at the end of the chain.
+- remove walks the chain and unlinks the key, just like deleting a node from a linked list.
+
+<Viz def={hashChain} id="hash-chain" code="hash-tables/chained_set" hint="Try: press Next, or pick the 'All in one bucket' preset." />
+
+When add 20 arrives, the player asks which bucket it goes to. Work out the remainder before you answer.
+After that, watch find 28: its bucket is not empty, so it compares with every key in the chain before it
+can answer no.
+
+Now pick the "All in one bucket" preset. The keys 0, 8, 16, 24, 32 and 40 all leave remainder 0, so one
+chain holds every key and find degrades into a linear search. The table is only as fast as its hash
+function spreads the keys.
+
+## Open addressing and linear probing
+
+Chains need a separate list per bucket. <Term id="open-addressing">Open addressing</Term> keeps every key in
+the array itself, one key per slot. When a key's home slot is taken, the key moves on to other slots in a
+fixed order until it finds room. The simplest order is <Term id="linear-probing">linear probing</Term>: try
+the home slot h, then h + 1, h + 2 and so on, wrapping from the last slot to slot 0.
+
+Search follows the same path. find walks from the home slot until it meets the key, which means found, or
+an empty slot, which means the key is absent. An empty slot is proof, because add would have stopped there.
+
+That proof is why removal needs care. If remove simply emptied a slot, a key that had been pushed past that
+slot would become unreachable: find would stop at the new gap. So remove leaves a
+<Term id="tombstone">tombstone</Term>, a marker that says "something was here". find skips tombstones and
+keeps probing. add may reuse the first tombstone on its way, but only after checking that the key does not
+sit further along.
+
+<Viz def={hashProbe} id="hash-probe" code="hash-tables/probing_set" hint="Try: press Next, or pick the 'Reuse a tombstone' preset." />
+
+The keys 10, 18 and 26 all have home slot 2. Before add 26 runs, the player asks where it will end up.
+Later, find 26 reaches the tombstone that remove 18 left behind, and the player asks what happens there.
+
+Keys that crowd together form a cluster. Any new key whose home slot falls inside a cluster must walk to
+its end, and then makes the cluster longer. This primary clustering is why linear probing tables are kept
+fairly empty. Its strong point is the memory access pattern: the probe reads neighbouring slots, which is
+fast on real hardware.
+
+## Load factor and resizing
+
+The <Term id="load-factor">load factor</Term> is the number of keys divided by the number of buckets,
+n / m. It is the average chain length. With chaining, a find costs about one hash plus a load factor's
+worth of comparisons, as long as the hash spreads keys evenly. Keep the load factor bounded and every
+operation stays O(1) on average.
+
+So the table watches its load factor. Our set starts with 8 buckets and allows at most 0.75. Six keys fit
+exactly. A seventh would make 7 / 8 = 0.875, so add first doubles the table to 16 buckets.
+
+Doubling is not enough on its own. The bucket of a key depends on m, so every key must be moved to its new
+bucket: a <Term id="rehash">rehash</Term>. A key from old bucket j lands either in bucket j or in bucket
+j + 8, depending on one more bit of the key.
+
+<Viz def={hashResize} id="hash-resize" code="hash-tables/chained_set" hint="Try: press Next, or pick 'Keys 8 to 14: all move'." />
+
+Before old bucket 1 is rehashed, the player asks where 25 goes now that there are 16 buckets. The moves
+counter shows the price: one move for each of the six keys.
+
+A <Term id="resize">resize</Term> costs O(n), just like growing a dynamic array. The argument from that
+lesson carries over unchanged. After a doubling, many cheap adds must happen before the next one, so their
+total cost pays for the rehash, and add is O(1) amortized.
+
 ## Cost
+
+<ComplexityTable id="hash-ops" />
+
+The comparisons counter of the first player stays small while keys spread out, and climbs on the "All in
+one bucket" preset. The resizes and moves counters of the third player show the occasional O(n) add.
+
 ## Pitfalls
+
+<Callout kind="pitfall" title="Changing a key after it is stored">
+  The bucket is computed from the key when you add it. If the key changes later, the table looks in the
+  wrong bucket and cannot find it. Python refuses mutable keys: `{[1, 2]: "x"}` raises
+  `TypeError: unhashable type: 'list'`. Use a tuple instead. JavaScript lets you mutate an object used as a `Map` key,
+  but the `Map` matches it by identity, not by its contents.
+</Callout>
+
+- **Equal keys with different hashes.** If you define equality for your own class, define the hash to
+  match: equal objects must have equal hashes. In Python, `__eq__` without `__hash__` makes the class
+  unhashable, which is the safe default.
+- **Expecting an order.** A hash table has no sorted order. Python's `dict` keeps insertion order, and so do
+  JavaScript's `Map` and `Set`, but `set` in Python promises no order at all. When you need the keys
+  sorted, sort them, or use a sorted structure from a later lesson.
+- **Changing the table while you loop over it.** Python raises `RuntimeError: dictionary changed size
+  during iteration`. JavaScript's `Map` keeps going and even visits entries you add during the loop.
+  Collect the changes first, then apply them.
+- **Trusting the average blindly.** Keys chosen by an attacker can all collide and turn every lookup into
+  a linear scan. That is why Python randomises the hash of strings and bytes in every new process: run
+  `hash("cat")` twice in two sessions and you get two different numbers.
+
 ## In your language
+
+Both languages ship hash sets and hash maps:
+
+```python
+seen = set()
+seen.add(42)             # O(1) average
+42 in seen               # True
+seen.discard(7)          # no error if 7 is missing
+
+ages = {"ana": 31}
+ages["bo"] = 27          # insert or overwrite
+ages.get("cy", 0)        # 0: a default instead of KeyError
+```
+
+```javascript
+const seen = new Set();
+seen.add(42);            // O(1) average
+seen.has(42);            // true
+seen.delete(7);          // false if 7 was missing
+
+const ages = new Map([["ana", 31]]);
+ages.set("bo", 27);
+ages.get("cy") ?? 0;     // 0: get returns undefined when missing
+```
+
+A plain JavaScript object also maps keys to values, but it turns every key into a string, so `obj[1]` and
+`obj["1"]` are the same entry, and it inherits keys such as `toString`. Prefer `Map` for data. `Map` and
+`Set` compare keys with SameValueZero: `NaN` matches `NaN`, and `0` matches `-0`.
+
+CPython's `dict` and `set` use open addressing, with a probe order that mixes in more bits of the hash than
+plain linear probing. A `dict` grows when about two thirds of its slots are used, a `set` a little
+earlier. Here is the chained set
+from the first and third players:
+
+<CodeTabs code="hash-tables/chained_set" />
+
+And the probing set from the second player, with its tombstones:
+
+<CodeTabs code="hash-tables/probing_set" />
+
 ## When to use it
+
+Use a hash set or map when you look things up by exact key: membership checks, counting how often each
+value occurs, grouping items under a computed key, caching results, or remembering an index for each
+value, as in Two Sum.
+
+A hash table is the wrong choice when you need order: the smallest key, the next larger key, or all keys in
+a range. A sorted array or a balanced search tree handles those in O(log n). It also gives no locality by
+value: 41 and 42 can sit in buckets far apart. For tiny collections, a plain list can be just as fast and
+simpler.
+
 ## Check yourself
+
+<Quiz id="hash-tables-check" />
+
 ## Practice
+
+<PracticeLinks />
+
 ## Recap
-*/}
+
+- A hash table turns a key into a bucket index, such as k mod m, so find, add and remove look at one bucket: O(1) on average when the hash spreads keys evenly, O(n) in the worst case.
+- Collisions are normal. Separate chaining keeps a list per bucket; linear probing walks to the next free slot and needs tombstones on remove.
+- The load factor n / m bounds the work per operation. Growing by doubling and rehashing every key costs O(n), but keeps add O(1) amortized.

@@ -2,7 +2,7 @@ import { ClockIcon } from "lucide-react";
 import Link from "next/link";
 import { Fragment } from "react";
 
-import { getLesson } from "@/content/learn";
+import { linkedPrerequisites } from "@/content/learn";
 import type { LessonMeta } from "@/lib/guide/content/types";
 
 import { LessonGlyph } from "./LessonGlyph";
@@ -24,7 +24,7 @@ export function RoadmapCard({
   /** 1-based place among the published lessons (the proof's line number). */
   position: number;
 }) {
-  const prereqs = lesson.prerequisites.map((s) => getLesson(s)).filter((l): l is LessonMeta => Boolean(l));
+  const prereqs = linkedPrerequisites(lesson);
   const practice = lesson.practice.length;
   return (
     <div className="guide-card guide-row" data-roadmap-card={lesson.slug}>

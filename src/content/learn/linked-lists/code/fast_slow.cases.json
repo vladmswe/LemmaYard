@@ -1,0 +1,13 @@
+{
+  "kind": "function",
+  "entry": { "python": "check", "javascript": "check" },
+  "cases": [
+    { "name": "default: loop back to index 2", "args": [[12, 7, 30, 5, 18, 9], 2], "expected": [true, 18] },
+    { "name": "no cycle, 5 nodes: slow on the middle", "args": [[1, 2, 3, 4, 5], null], "expected": [false, 3] },
+    { "name": "no cycle, 6 nodes: the second middle", "args": [[1, 2, 3, 4, 5, 6], null], "expected": [false, 4] },
+    { "name": "loop back to the head", "args": [[10, 20, 30, 40], 0], "expected": [true, 10] },
+    { "name": "last node points at itself", "args": [[3, 6, 9], 2], "expected": [true, 9] },
+    { "name": "one node", "args": [[42], null], "expected": [false, 42] },
+    { "name": "one node pointing at itself", "args": [[42], 0], "expected": [true, 42] }
+  ]
+}

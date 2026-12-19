@@ -11,10 +11,10 @@ export const meta: LessonMeta = {
   minutes: 20,
   status: "draft",
   practice: [
-    { slug: "binary-search", why: "Sorted array plus halving (lessons 1 and 9)." },
-    { slug: "product-of-array-except-self", why: "Prefix and suffix arrays (lesson 2)." },
-    { slug: "valid-parentheses", why: "A stack (lesson 5)." },
-    { slug: "longest-substring-without-repeating-characters", why: "A hash map inside a sliding window (lesson 7)." },
+    { slug: "binary-search", why: "Sorted array plus halving, from the arrays lesson." },
+    { slug: "product-of-array-except-self", why: "Prefix and suffix arrays, from the arrays lesson." },
+    { slug: "valid-parentheses", why: "A stack, from the stacks lesson." },
+    { slug: "longest-substring-without-repeating-characters", why: "A hash map inside a sliding window, from the hash tables lesson." },
   ],
   updated: "2026-10-17",
 };

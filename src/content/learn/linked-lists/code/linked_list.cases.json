@@ -1,0 +1,47 @@
+{
+  "kind": "class",
+  "entry": { "python": "LinkedList", "javascript": "LinkedList" },
+  "methods": {
+    "insert": { "python": "insert", "javascript": "insert" },
+    "delete": { "python": "delete", "javascript": "delete" },
+    "find": { "python": "find", "javascript": "find" },
+    "to_list": { "python": "to_list", "javascript": "toList" }
+  },
+  "cases": [
+    {
+      "name": "default: 3, 9, 7, then insert 2 5, delete 3, find 7, delete 4",
+      "ops": [["insert", 0, 3], ["insert", 1, 9], ["insert", 2, 7], ["insert", 2, 5], ["delete", 3], ["find", 7], ["delete", 4], ["to_list"]],
+      "expected": [null, null, null, null, true, 2, false, [9, 5, 7]]
+    },
+    {
+      "name": "insert and delete at the head need no special case",
+      "ops": [["insert", 0, 6], ["insert", 0, 8], ["insert", 0, 1], ["delete", 1], ["delete", 8], ["to_list"]],
+      "expected": [null, null, null, true, true, [6]]
+    },
+    {
+      "name": "insert at the end",
+      "ops": [["insert", 0, 2], ["insert", 1, 4], ["insert", 2, 6], ["insert", 3, 8], ["find", 8], ["to_list"]],
+      "expected": [null, null, null, null, 3, [2, 4, 6, 8]]
+    },
+    {
+      "name": "a new list is empty",
+      "ops": [["to_list"], ["find", 7], ["delete", 7]],
+      "expected": [[], -1, false]
+    },
+    {
+      "name": "index past the end raises",
+      "ops": [["insert", 0, 1], ["insert", 1, 2], ["insert", 5, 9], ["insert", 2, 3], ["to_list"]],
+      "expected": [null, null, { "$error": true }, null, [1, 2, 3]]
+    },
+    {
+      "name": "delete and find take the first match",
+      "ops": [["insert", 0, 4], ["insert", 1, 1], ["insert", 2, 4], ["find", 4], ["delete", 4], ["find", 4], ["to_list"]],
+      "expected": [null, null, null, 0, true, 1, [1, 4]]
+    },
+    {
+      "name": "emptied again",
+      "ops": [["insert", 0, 5], ["insert", 1, 7], ["delete", 5], ["delete", 7], ["find", 7], ["to_list"]],
+      "expected": [null, null, true, true, -1, []]
+    }
+  ]
+}

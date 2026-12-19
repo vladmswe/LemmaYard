@@ -120,9 +120,11 @@ test("main pages raise no CSP violation", async ({ browser, baseURL }) => {
   await visit(page, collected, "/submissions");
   await visit(page, collected, `/u/${username}`);
   await visit(page, collected, "/learn");
-  await visit(page, collected, "/learn/arrays", async (p) => {
-    await expect(p.locator("[data-player]").first()).toHaveAttribute("data-hydrated", "true");
-  });
+  for (const lesson of ["/learn/arrays", "/learn/linked-lists", "/learn/hash-tables"]) {
+    await visit(page, collected, lesson, async (p) => {
+      await expect(p.locator("[data-player]").first()).toHaveAttribute("data-hydrated", "true");
+    });
+  }
 
   // Rooms: list, room, lobby, live.
   await visit(page, collected, "/rooms");
