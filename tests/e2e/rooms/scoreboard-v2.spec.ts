@@ -47,8 +47,10 @@ async function seedSession(
   const startedAt = new Date(Date.now() - (status === "live" ? 20 : 3 * 60) * MIN);
   const endsAt = new Date(startedAt.getTime() + durationMin * MIN);
   const [s] = await q<{ id: string }>(
-    `insert into room_sessions (room_id, host_id, status, duration_min, problem_count, settings, started_at, ends_at, ended_at, end_reason, created_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $7) returning id`,
+    // Unrated by design: the worker's rating backstop (applyDueSessionRatings) skips them,
+    // so the results page never grows a Rating change card mid-test.
+    `insert into room_sessions (room_id, host_id, status, duration_min, problem_count, settings, started_at, ends_at, ended_at, end_reason, created_at, rated)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $7, false) returning id`,
     [
       roomId,
       host.id,
@@ -198,7 +200,7 @@ test("matrix for N = 1, 5 and 8: variants, judging cell, results, room tabs, no 
     await expect(page.getByTestId("scoreboard")).toHaveAttribute("data-variant", variant);
     await expect(page.getByTestId("timeline-mark")).toHaveCount(marks);
     await expect(page.getByTestId("result-facts")).toBeVisible();
-    await expect(page.getByTestId("rating-change")).toHaveCount(0); // slot: no ratings yet
+    await expect(page.getByTestId("rating-change")).toHaveCount(0); // unrated session: no rating card
     await sweep(page, path, "[data-testid=result-facts]");
   }
 
