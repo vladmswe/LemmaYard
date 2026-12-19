@@ -161,7 +161,7 @@ test("the practice section falls back to related problems, and each link returns
 
 test("a delete rewires one pointer and leaves the unlinked node faded until the next op", async ({ page }) => {
   const root = await gotoPlayer(page, URL, "list-ops");
-  await stepTo(page, "list-ops", 9); // delete 3: the unlink frame
+  await stepTo(page, "list-ops", 8); // delete 3: the unlink frame (1-based step)
   await expect(root.locator('[data-counter="pointerWrites"]')).toContainText("3");
   await expect(root.locator('[data-player-figure] [data-role="removed"]')).toHaveCount(2);
   await root.getByRole("button", { name: "Last step" }).click();
