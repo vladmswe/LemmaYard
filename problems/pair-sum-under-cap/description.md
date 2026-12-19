@@ -14,5 +14,4 @@ than two items), return `-1`.
 
 ## Notes
 
-Trying every pair is quadratic; sorting the prices first allows a much faster
-search.
+Trying every pair takes quadratic time.

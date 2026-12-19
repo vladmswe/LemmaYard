@@ -21,6 +21,4 @@ Return the length of the shortest possible run.
 ## Notes
 
 Trying every order of the checkpoints takes `11!` steps for the largest
-input. What matters about a partial run is only which checkpoints are
-stamped and where the runner stands, so store the best length for each such
-pair, with the set of stamped checkpoints as a bit mask.
+input.

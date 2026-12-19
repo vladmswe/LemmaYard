@@ -15,9 +15,3 @@ some square holds a queen in one and not in the other.
 - `1 <= n <= 10`
 - `board.length == n` and `board[r].length == n`
 - `board[r][c]` is `'.'` or `'x'`
-
-## Notes
-
-Every row holds exactly one queen, so it is enough to choose a column row by
-row and undo the choice when it leads nowhere. Keeping the attacked columns
-and diagonals as bit masks makes each step cheap.

@@ -14,6 +14,4 @@ cost of doing so. A row with zero or one pile needs no merges and costs `0`.
 
 ## Notes
 
-Always merging the lightest neighbouring pair is not optimal. Think about the
-last merge: it joins a pile made from some left part of the row with a pile
-made from the rest, and its cost is the total weight of the whole row.
+Always merging the lightest neighbouring pair is not optimal.

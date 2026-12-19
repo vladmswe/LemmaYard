@@ -14,4 +14,4 @@ Return the number of index pairs `(i, j)` with `i < j` such that `nums[i]` and
 ## Notes
 
 Comparing every pair takes quadratic time, which is too slow for the largest
-inputs. Look for a property of a single code that decides compatibility.
+inputs.

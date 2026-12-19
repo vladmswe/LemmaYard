@@ -19,9 +19,3 @@ Return the smallest total toll the courier has to pay to get from depot
 - `0 <= toll <= 10^6`
 - `0 <= passes <= 10`
 - `0 <= source, target < n`
-
-## Notes
-
-Where the courier is is not enough to describe the trip so far: how many
-passes are left matters too. A shortest-path search over pairs (depot, passes
-used) handles both.

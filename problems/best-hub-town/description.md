@@ -28,7 +28,6 @@ towns tie, choose the smallest town number.
 
 ## Notes
 
-Computing every total from scratch is quadratic. Compute the total of town
-`0` once; moving the hub across one road changes the total by the road length
-times (residents on the far side minus residents on the near side). Chains can
-be very deep, so walk the tree with an explicit stack or in BFS order.
+Computing every total from scratch is too slow for the largest inputs. The
+road network can be a single long chain, so a deeply recursive walk may run
+out of stack.
