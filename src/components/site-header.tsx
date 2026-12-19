@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { UserMenu } from "@/components/user-menu";
 import { THEME_TOGGLE_ENABLED } from "@/lib/theme-config";
 import { isModeratorRole } from "@/lib/community/types";
-import { getCurrentUser } from "@/server/auth/session";
+import { getCurrentUserOrGuest } from "@/server/auth/session";
 import { plansEnabled } from "@/server/plans/flag";
 import { isCommunityEnabled } from "@/server/community/flags";
 import { moderationQueueCount } from "@/server/community/moderation";
@@ -24,7 +24,7 @@ import { getDb } from "@/server/db";
  * or Log in / Sign up. Below 961px: primary CTA + burger sheet.
  */
 export async function SiteHeader({ compact = false }: { compact?: boolean }) {
-  const user = await getCurrentUser();
+  const user = await getCurrentUserOrGuest();
   const flags = { plans: plansEnabled() };
   // Community C1: moderators get "Moderation" (with the queue size) in the account menu.
   const moderation =

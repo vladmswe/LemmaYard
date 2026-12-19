@@ -34,6 +34,19 @@ export function internalServerError(event: string, error: unknown): NextResponse
 }
 
 /**
+ * Error boundary for a route handler (or a shared route step): a throw
+ * becomes internalServerError, i.e. 503 when the database is unreachable,
+ * else 500, logged by `event` without SQL params and never with a stack.
+ */
+export async function withDbErrors<T>(event: string, run: () => Promise<T>): Promise<T | NextResponse> {
+  try {
+    return await run();
+  } catch (error) {
+    return internalServerError(event, error);
+  }
+}
+
+/**
  * CSRF guard for every mutating route handler (PLAN section 6, step 1):
  * `Content-Type` must be `application/json`, and an `Origin` header, when
  * present, must equal the origin of `AUTH_URL`. Requests without `Origin`

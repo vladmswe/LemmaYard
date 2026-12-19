@@ -23,7 +23,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { LESSONS } from "@/content/learn";
 import { formatTagLabel } from "@/lib/format";
 import { buildRoadmap } from "@/lib/guide/content/roadmap";
-import { getCurrentUser } from "@/server/auth/session";
+import { getCurrentUserOrGuest } from "@/server/auth/session";
 import { getLandingData, LANGUAGE_COUNT } from "@/server/landing";
 
 import "@/components/landing/landing.css";
@@ -54,9 +54,10 @@ function Arrow() {
 }
 
 export default async function Home() {
-  const user = await getCurrentUser();
-  // With the database unavailable, `stats` is null: the page renders without
-  // counts, featured list and progress card (never with made-up numbers).
+  const user = await getCurrentUserOrGuest();
+  // With the database unavailable the visitor is shown as a guest and `stats`
+  // is null: the page renders without counts, featured list and progress card
+  // (never with made-up numbers).
   const { stats, tests, featured, progress } = await getLandingData(user?.id ?? null);
   const lessons = buildRoadmap(LESSONS).flatMap((s) => s.lessons).length;
   const firstProblem = featured[0];

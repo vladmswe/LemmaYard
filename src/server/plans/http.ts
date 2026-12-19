@@ -52,11 +52,11 @@ export async function planWrite<T extends z.ZodType>(
   if (!plansEnabled()) return featureOff();
   const denied = assertSameOrigin(request);
   if (denied) return denied;
-  const user = await getCurrentUser();
-  if (!user) return jsonError(401, SIGN_IN_REQUIRED);
-  const body = await readJsonBody(request, schema, PLAN_BODY_MAX_BYTES);
-  if ("response" in body) return body.response;
   try {
+    const user = await getCurrentUser();
+    if (!user) return jsonError(401, SIGN_IN_REQUIRED);
+    const body = await readJsonBody(request, schema, PLAN_BODY_MAX_BYTES);
+    if ("response" in body) return body.response;
     return await getDb().transaction(async (tx) => {
       await lockPlanWriter(tx, user.id);
       return handler({ tx, user, data: body.data });

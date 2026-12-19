@@ -9,7 +9,7 @@ import type { z } from "zod";
 import { ROOM_BODY_MAX_BYTES } from "@/lib/rooms/schemas";
 import { getCurrentUser, type SessionUser } from "@/server/auth/session";
 import { getDb, type Db } from "@/server/db";
-import { assertSameOrigin, jsonError, readJsonBody } from "@/server/http/request";
+import { assertSameOrigin, jsonError, readJsonBody, withDbErrors } from "@/server/http/request";
 
 import { requireRoomMember, type RoomAccess } from "./access";
 import { lockRoom, type Tx } from "./queries";
@@ -56,7 +56,8 @@ export type RoomMutationContext<T> = {
 
 /**
  * A mutating route scoped to `roomId`. The handler's response is returned
- * as is; throwing rolls the transaction back.
+ * as is; throwing rolls the transaction back and answers 503 (database
+ * unreachable) or 500 via withDbErrors.
  */
 export async function roomMutation<T extends z.ZodType>(
   request: Request,
@@ -65,18 +66,20 @@ export async function roomMutation<T extends z.ZodType>(
   options: { ownerOnly: boolean },
   handler: (ctx: RoomMutationContext<z.infer<T>>) => Promise<NextResponse>,
 ): Promise<NextResponse> {
-  const pre = await readAuthedBody(request, schema);
-  if ("response" in pre) return pre.response;
-  const { user, data, db } = pre;
+  return withDbErrors("rooms.mutation_failed", async () => {
+    const pre = await readAuthedBody(request, schema);
+    if ("response" in pre) return pre.response;
+    const { user, data, db } = pre;
 
-  // Cheap gate before taking a lock: non-members never wait on a room's lock.
-  if (!(await requireRoomMember(db, roomId, user.id))) return roomNotFound();
+    // Cheap gate before taking a lock: non-members never wait on a room's lock.
+    if (!(await requireRoomMember(db, roomId, user.id))) return roomNotFound();
 
-  return db.transaction(async (tx) => {
-    await lockRoom(tx, roomId);
-    const access = await requireRoomMember(tx, roomId, user.id);
-    if (!access) return roomNotFound();
-    if (options.ownerOnly && access.role !== "owner") return jsonError(403, OWNER_ONLY);
-    return handler({ tx, user, access, data });
+    return db.transaction(async (tx) => {
+      await lockRoom(tx, roomId);
+      const access = await requireRoomMember(tx, roomId, user.id);
+      if (!access) return roomNotFound();
+      if (options.ownerOnly && access.role !== "owner") return jsonError(403, OWNER_ONLY);
+      return handler({ tx, user, access, data });
+    });
   });
 }

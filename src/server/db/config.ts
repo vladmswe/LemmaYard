@@ -31,7 +31,23 @@ export type DbConfigInput = {
   poolMax?: number;
   /** True on Vercel (serverless): small pool, short idle timeout. */
   serverless?: boolean;
+  /**
+   * Client-side limit per query (pg `query_timeout`); unset = none. Only the
+   * request-serving pool sets it (REQUEST_QUERY_TIMEOUT_MS); migrations,
+   * imports, the worker and tests keep no limit.
+   */
+  queryTimeoutMs?: number;
 };
+
+/**
+ * Per-query limit of the pool that serves web requests. A query on a
+ * half-open pooled socket, or one waiting on a lock held by a killed
+ * function, would otherwise hang until the function's maxDuration. It is
+ * enforced by the client because the Supabase transaction pooler may ignore
+ * a startup `statement_timeout`. The error it raises ("Query read timeout")
+ * is classified as "database unavailable" (503, src/server/db/availability.ts).
+ */
+export const REQUEST_QUERY_TIMEOUT_MS = 15_000;
 
 export type DbConfig = { pool: PoolConfig; sslMode: DbSslMode };
 
@@ -93,6 +109,11 @@ export function buildDbConfig(input: DbConfigInput): DbConfig {
       max: input.poolMax ?? (serverless ? 1 : 10),
       idleTimeoutMillis: serverless ? 5_000 : 30_000,
       connectionTimeoutMillis: 10_000,
+      // TCP keepalive lets the OS notice a dead pooled socket (pooler restart,
+      // NAT drop) instead of waiting on it forever.
+      keepAlive: true,
+      keepAliveInitialDelayMillis: 10_000,
+      ...(input.queryTimeoutMs ? { query_timeout: input.queryTimeoutMs } : {}),
     },
   };
 }
